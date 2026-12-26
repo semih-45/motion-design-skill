@@ -21,8 +21,11 @@ Dès la première photo, elles remplacent les images de synthèse de la partie �
 
 Les demandes arrivent directement dans votre boîte e-mail, à l'adresse `email` de `js/config.js`. Vous n'avez rien à consulter sur le site : le message contient tout (coordonnées, travaux, bâtiment, surface, ville, délai, précisions), et « Répondre » écrit au client.
 
+Le client peut joindre jusqu'à 6 photos. Elles sont réduites sur son appareil, sans le lieu de la prise de vue, et arrivent en pièces jointes du même message (moins de 7 Mo en tout).
+
 - L'envoi direct demande un hébergement avec PHP (7.4 ou plus récent). C'est le cas des hébergements classiques (OVH, Ionos, Hostinger, o2switch…).
 - Après la mise en ligne, faites un essai depuis votre téléphone. Si rien n'arrive, regardez dans les indésirables.
+- Si les photos ne passent pas (réseau trop faible, limite de l'hébergeur), la demande arrive quand même, et le message vous dit combien de photos demander.
 - Sans PHP, ou en cas de panne, le client voit un bouton « E-mail » : son message est déjà écrit dans sa messagerie, il n'a plus qu'à l'envoyer.
 
 Quand on ouvre `index.html` par double-clic, rien ne peut partir : le site montre à la place le mail que vous recevrez.

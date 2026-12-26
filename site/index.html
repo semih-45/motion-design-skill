@@ -220,6 +220,14 @@
           <div><label for="ville">Ville du chantier</label><input id="ville" name="ville" autocomplete="address-level2" required><p class="erreur" role="alert" hidden>Indiquez la ville du chantier.</p></div>
           <div><label for="delai">Quand&nbsp;?</label><select id="delai" name="delai"><option>Dès que possible</option><option>Dans les 3 mois</option><option>Cette année</option><option>Je me renseigne</option></select></div>
         </div>
+        <div class="photos">
+          <label for="photos">Photos du bâtiment <small>(facultatif)</small></label>
+          <output id="nb-photos" for="photos"></output>
+          <div id="vignettes">
+            <label class="ajout"><input type="file" id="photos" accept="image/*" multiple title=""><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 15h9l4-6h12l4 6h9v25H5zM24 19a8 8 0 100 16 8 8 0 000-16z"/></svg><span>Ajouter <span>des photos</span></span></label>
+          </div>
+          <p class="erreur" role="alert" hidden></p>
+        </div>
       </fieldset>
 
       <fieldset data-etape hidden>
@@ -274,7 +282,7 @@
   <h2 id="titre-mentions">Mentions légales</h2>
   <dl></dl>
   <h3>Vos données</h3>
-  <p>Les informations saisies dans la demande de devis servent uniquement à vous recontacter et à préparer ce devis. Elles ne sont ni vendues ni cédées. Vous pouvez demander à les consulter, les corriger ou les supprimer en nous contactant.</p>
+  <p>Les informations et les photos envoyées avec la demande de devis servent uniquement à vous recontacter et à préparer ce devis. Elles ne sont ni vendues ni cédées. Vous pouvez demander à les consulter, les corriger ou les supprimer en nous contactant.</p>
   <p>Ce site n’utilise aucun cookie publicitaire ni outil de suivi.</p>
   <button type="button" class="bouton plein" id="ferme-mentions">Fermer</button>
 </dialog>

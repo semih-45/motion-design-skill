@@ -38,10 +38,27 @@ $texte = mb_substr(trim(preg_replace('/[\x00-\x08\x0B-\x1F\x7F]/u', '', str_repl
 if ($nom === '' || $objet === '' || $texte === '' || !preg_match('/^\+?\d{10,15}$/', preg_replace('/[^\d+]/', '', ligne('tel', 60)))) reponse(422, ['ok' => false, 'erreur' => 'Demande incomplète']);
 if (!filter_var($mel, FILTER_VALIDATE_EMAIL)) reponse(422, ['ok' => false, 'erreur' => 'Adresse e-mail incorrecte']);
 
+// Photos : la page les réduit et les convertit en JPEG ; ici, six au plus, de 2 Mo chacune, sous un nom simple
+$photos = [];
+foreach ((array) ($_FILES['photos']['tmp_name'] ?? []) as $i => $f) {
+    if (count($photos) === 6 || !is_string($f) || !is_uploaded_file($f) || filesize($f) > 2097152 || (@getimagesize($f)[2] ?? 0) !== IMAGETYPE_JPEG) continue;
+    $base = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(pathinfo((string) ($_FILES['photos']['name'][$i] ?? ''), PATHINFO_FILENAME))), '-');
+    $photos[($base ?: 'photo-' . ($i + 1)) . '.jpg'] = file_get_contents($f);
+}
+if (count($photos) !== (int) ligne('nb_photos')) reponse(422, ['ok' => false, 'erreur' => 'Photos incomplètes']);   // la page renvoie alors la demande sans elles
+
 // Dans la boîte e-mail : le nom du client comme expéditeur, et « Répondre » lui écrit
 $domaine = preg_replace('/[^a-z0-9.\-]/i', '', preg_replace('/^www\./i', '', $_SERVER['SERVER_NAME'] ?? 'localhost'));
 $entetes = ['From' => entete("$nom (site BESI)") . " <site@$domaine>", 'Reply-To' => $mel, 'MIME-Version' => '1.0', 'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64'];
-if (!@mail($dest, entete($objet), chunk_split(base64_encode(str_replace("\n", "\r\n", $texte))), $entetes)) reponse(502, ['ok' => false, 'erreur' => 'Envoi impossible']);
+$corps = chunk_split(base64_encode(str_replace("\n", "\r\n", $texte)));
+if ($photos) {   // le texte, puis une pièce jointe par photo
+    $bord = 'besi-' . bin2hex(random_bytes(12));
+    $corps = "--$bord\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n$corps";
+    foreach ($photos as $n => $jpeg) $corps .= "--$bord\r\nContent-Type: image/jpeg; name=\"$n\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"$n\"\r\n\r\n" . chunk_split(base64_encode($jpeg));
+    $corps .= "--$bord--\r\n";
+    $entetes = array_merge(array_diff_key($entetes, ['Content-Transfer-Encoding' => 1]), ['Content-Type' => "multipart/mixed; boundary=\"$bord\""]);
+}
+if (!@mail($dest, entete($objet), $corps, $entetes)) reponse(502, ['ok' => false, 'erreur' => 'Envoi impossible']);
 
 $recents[] = (string) time();
 @file_put_contents($garde, implode("\n", $recents), LOCK_EX);

@@ -314,16 +314,68 @@ function montre(k, sens = 1, silencieux) {
   const y = F.getBoundingClientRect().top; if (y < 60 || y > H * .5) scrollTo({ top: scrollY + y - (etroit.matches ? 76 : 100), behavior: calme ? 'auto' : 'smooth' });
 }
 const valeurs = () => ({ travaux: $$('[name=travaux]:checked', F).map(e => e.value), batiment: ($('[name=batiment]:checked', F) || {}).value || '', surface: F.surface.value, ville: F.ville.value, delai: F.delai.value, nom: F.nom.value, tel: F.tel.value, mel: F.mel.value, message: F.message.value });
-const garde = () => memoire.note('besi-devis', JSON.stringify({ etape: Math.min(etape, 2), v: valeurs() }));
+const garde = () => memoire.note('besi-devis', JSON.stringify({ etape: Math.min(etape, 2), v: valeurs(), photos: photos.length }));
+
+/* photos du client : réduites sur son appareil (envoi rapide, sans le lieu de la prise de vue), puis jointes au mail */
+const MAX_PHOTOS = 6, album = $('#vignettes'), entree = $('#photos'), photos = [];
+let atelier = Promise.resolve();   // elles se préparent une par une, pour ne pas saturer un téléphone
+const pl = (n, un, des) => n > 1 ? des : un;
+const ditPhotos = t => { const e = $('.photos .erreur', F); e.textContent = t; e.hidden = !t; };
+async function reduit(f) {
+  const u = URL.createObjectURL(f), i = new Image();
+  try {
+    await new Promise((oui, non) => { i.onload = oui; i.onerror = () => non(new Error('photo illisible')); i.src = u; });
+    const k = Math.min(1, 1920 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height);
+    let jpeg; for (const q of [.82, .68, .5]) { jpeg = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (!jpeg || jpeg.size < 8e5) break; }
+    if (!jpeg) throw new Error('photo illisible');
+    return [jpeg, c];
+  } finally { URL.revokeObjectURL(u); }
+}
+function comptePhotos() {
+  const n = photos.length; $('#nb-photos').textContent = n ? `${n} sur ${MAX_PHOTOS}` : ''; album.lastElementChild.hidden = n >= MAX_PHOTOS;
+  photos.forEach((p, i) => { p.toile.setAttribute('aria-label', `Photo ${i + 1}`); p.croix.setAttribute('aria-label', `Retirer la photo ${i + 1}`); });
+}
+function retirePhoto(p) {
+  const i = photos.indexOf(p); if (i < 0) return;
+  const actif = p.boite.contains(document.activeElement); photos.splice(i, 1); p.boite.remove(); comptePhotos(); garde();
+  if (actif) (photos[Math.min(i, photos.length - 1)] || { croix: entree }).croix.focus();
+}
+function ajoutePhotos(fichiers) {
+  const place = MAX_PHOTOS - photos.length; ditPhotos(fichiers.length > place ? `${MAX_PHOTOS} photos au plus : les autres n’ont pas été ajoutées.` : '');
+  for (const f of fichiers.slice(0, place)) {
+    const p = { boite: document.createElement('div'), toile: document.createElement('canvas'), croix: document.createElement('button'), jpeg: null };
+    p.boite.className = 'vignette attend'; p.toile.setAttribute('role', 'img'); p.croix.type = 'button'; p.croix.onclick = () => { ditPhotos(''); retirePhoto(p); };
+    p.boite.append(p.toile, p.croix); album.insertBefore(p.boite, album.lastElementChild); photos.push(p);
+    atelier = atelier.then(async () => {
+      if (!photos.includes(p)) return;   // retirée avant d'être prête
+      try {
+        const [jpeg, c] = await reduit(f), m = Math.min(c.width, c.height); p.jpeg = jpeg; p.toile.width = p.toile.height = 264;
+        p.toile.getContext('2d').drawImage(c, (c.width - m) / 2, (c.height - m) / 2, m, m, 0, 0, 264, 264); c.width = c.height = 0; p.boite.classList.remove('attend');
+      } catch (e) { retirePhoto(p); ditPhotos(`«\u00a0${f.name}\u00a0» ne peut pas être lue. Choisissez une photo en JPEG ou PNG.`); }
+    });
+  }
+  comptePhotos(); garde();
+}
+entree.addEventListener('click', () => { entree.value = ''; });   // la même photo peut être choisie à nouveau
+entree.addEventListener('change', () => ajoutePhotos([...entree.files]));
+const nomPhoto = i => (F.nom.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'photo') + `-${i + 1}.jpg`;
+const LIGNE_PHOTOS = {
+  jointes: n => `Photos : ${n} en ${pl(n, 'pièce jointe', 'pièces jointes')}`,
+  ajouter: n => `Photos : ${n} à ajouter à ce message`,
+  perdues: n => `Photos : ${n}, qui ${pl(n, 'n’a pas pu partir. Demandez-la', 'n’ont pas pu partir. Demandez-les')} en répondant à ce mail.`
+};
+
 // Un seul texte et un seul objet, que la demande parte toute seule, par la messagerie du client ou par WhatsApp
 const simple = s => s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[\u00a0\u202f]/g, ' ');   // un numéro copié depuis des contacts contient des caractères invisibles
 const objet = () => { const v = valeurs(); return simple(`Devis : ${v.travaux.join(', ')}, ${v.ville.trim()}, ${surfaceTexte()}`); };
-function texte() {
+function texte(sort) {   // sort : ce que deviennent les photos
   const v = valeurs();
-  return simple(['Bonjour, je souhaite un devis gratuit.', '', 'Travaux : ' + v.travaux.join(', '), v.batiment ? 'Bâtiment : ' + v.batiment : null, 'Surface : environ ' + surfaceTexte(), 'Ville : ' + v.ville.trim(), 'Délai : ' + v.delai, v.message.trim() ? 'Précisions : ' + v.message.trim() : null, '', 'Nom : ' + v.nom.trim(), 'Téléphone : ' + v.tel.trim(), v.mel.trim() ? 'E-mail : ' + v.mel.trim() : null].filter(l => l !== null).join('\n'));
+  return simple(['Bonjour, je souhaite un devis gratuit.', '', 'Travaux : ' + v.travaux.join(', '), v.batiment ? 'Bâtiment : ' + v.batiment : null, 'Surface : environ ' + surfaceTexte(), 'Ville : ' + v.ville.trim(), 'Délai : ' + v.delai, v.message.trim() ? 'Précisions : ' + v.message.trim() : null, photos.length ? LIGNE_PHOTOS[sort](photos.length) : null, '', 'Nom : ' + v.nom.trim(), 'Téléphone : ' + v.tel.trim(), v.mel.trim() ? 'E-mail : ' + v.mel.trim() : null].filter(l => l !== null).join('\n'));
 }
 function moyens() {
-  const t = texte(), e = encodeURIComponent(t), l = [];
+  const t = texte('ajouter'), e = encodeURIComponent(t), l = [];
   if (R.email) l.push(['E-mail', `mailto:${R.email}?subject=${encodeURIComponent(objet())}&body=${e}`]);
   if (telReel && R.whatsapp) l.push(['WhatsApp', `https://wa.me/${international}?text=${e}`]);
   if (telReel && R.sms) l.push(['SMS', `sms:+${international}?&body=${e}`]);
@@ -332,30 +384,40 @@ function moyens() {
   const c = document.createElement('button'); c.type = 'button'; c.className = 'bouton ' + (l.length ? 'trait sombre' : 'plein'); c.textContent = 'Copier le texte';
   c.onclick = async () => { try { await navigator.clipboard.writeText(t); } catch { const s = getSelection(), r = document.createRange(); r.selectNodeContents($('#recap')); s.removeAllRanges(); s.addRange(r); try { if (!document.execCommand('copy')) { c.textContent = 'Texte sélectionné'; return; } } catch { return; } s.removeAllRanges(); } c.textContent = 'Texte copié'; setTimeout(() => c.textContent = 'Copier le texte', 2500); };
   $('.envois', F).replaceChildren(...b, c); $('.envois', F).hidden = false; $('#recap').textContent = t; $('#recap').hidden = false; $('.coche', F).style.display = 'none';
-  return ecrit ? 'Il ne reste qu’à l’envoyer : choisissez comment, le message est déjà rédigé.' : telReel ? `Appelez-nous au ${R.telephone} : vos réponses sont résumées ci-dessous.` : 'Le numéro et l’e-mail de BESI ne sont pas encore renseignés sur ce site : la demande ne peut pas encore partir. Vous pouvez copier le texte.';
+  return ecrit ? 'Il ne reste qu’à l’envoyer : choisissez comment, le message est déjà rédigé.' + (photos.length ? pl(photos.length, ' Ajoutez-y votre photo.', ' Ajoutez-y vos photos.') : '') : telReel ? `Appelez-nous au ${R.telephone} : vos réponses sont résumées ci-dessous.` : 'Le numéro et l’e-mail de BESI ne sont pas encore renseignés sur ce site : la demande ne peut pas encore partir. Vous pouvez copier le texte.';
 }
 function conclut(titre, mot) { $('h3', fin).textContent = titre; $('p', fin).textContent = mot; montre(3); }
 // aperçu, ou site ouvert par double-clic : rien ne peut partir, on montre le mail que l'entreprise recevra
 function demontre() {
   const b = document.createElement('b'); b.textContent = `${F.nom.value.trim()} (site BESI)\n${objet()}`;
-  $('#recap').replaceChildren(b, texte()); $('#recap').hidden = false; $('.envois', F).hidden = true; $('.coche', F).style.display = 'none';
+  const j = document.createElement('span'); j.className = 'jointes'; j.append(...photos.map(p => { const c = document.createElement('canvas'); c.width = c.height = 264; c.getContext('2d').drawImage(p.toile, 0, 0); return c; }));
+  $('#recap').replaceChildren(b, texte('jointes'), ...photos.length ? [j] : []); $('#recap').hidden = false; $('.envois', F).hidden = true; $('.coche', F).style.display = 'none';
   conclut('Le mail que vous recevrez', 'Ceci est un aperçu\u00a0: rien n’est parti. Sur le site en ligne, le client voit «\u00a0Demande envoyée\u00a0» et ce message arrive dans votre boîte. «\u00a0Répondre\u00a0» lui écrit directement.');
 }
+// envoi avec avancement ; quand plus rien ne passe (réseau trop faible), on n'attend pas sans fin
+const poste = (d, patience, avance) => new Promise((oui, non) => {
+  const x = new XMLHttpRequest(); let t; const vit = () => { clearTimeout(t); t = setTimeout(() => x.abort(), patience); };
+  x.open('POST', R.envoi); x.setRequestHeader('Accept', 'application/json'); x.responseType = 'json';
+  x.upload.onprogress = e => { vit(); if (e.lengthComputable) avance(e.loaded / e.total); };
+  x.onload = () => x.status === 200 && x.response && x.response.ok ? oui() : non(new Error((x.response || {}).erreur || x.status));
+  x.onerror = x.onabort = () => non(new Error('réseau')); x.onloadend = () => clearTimeout(t); vit(); x.send(d);
+});
 async function envoie() {
-  if (R.envoi === 'apercu' || R.envoi && location.protocol === 'file:') return demontre();
-  if (R.envoi) {
-    suite.disabled = true; suite.textContent = 'Envoi en cours…';
-    const stop = new AbortController(), delai = setTimeout(() => stop.abort(), 20000);   // réseau trop faible : on n'attend pas sans fin
-    try {
-      const d = new FormData(F); d.set('objet', objet()); d.set('texte', texte());
-      const r = await fetch(R.envoi, { method: 'POST', body: d, headers: { Accept: 'application/json' }, signal: stop.signal }), j = await r.json();
-      if (!r.ok || !j.ok) throw new Error(j.erreur || r.status);
-      const n = F.tel.value.trim(), m = F.mel.value.trim(); memoire.note('besi-devis', null);
-      $('#recap').hidden = $('.envois', F).hidden = true; $('.coche', F).style.display = ''; conclut('Demande envoyée', `Merci. Nous vous répondons par e-mail à ${m}, ou par téléphone au ${n}.`); retour.hidden = true; F.reset(); litSurface(); surligne(); return;
-    } catch (e) { console.warn('Envoi du devis :', e); }   // pas de PHP ou panne : le client envoie sa demande avec sa messagerie
-    finally { clearTimeout(delai); suite.disabled = false; }
-  }
-  conclut('Votre demande est prête', moyens());
+  const attente = p => { suite.textContent = 'Envoi en cours…' + (p > 0 && p < 1 ? ` ${Math.round(p * 100)}\u00a0%` : ''); };
+  suite.disabled = true; attente(); await atelier; const n = photos.length;
+  try {
+    if (R.envoi === 'apercu' || R.envoi && location.protocol === 'file:') return demontre();
+    for (const avec of !R.envoi ? [] : n ? [true, false] : [false]) {   // si les photos ne passent pas, la demande part quand même
+      const d = new FormData(F); d.set('objet', objet()); d.set('texte', texte(avec ? 'jointes' : 'perdues')); d.set('nb_photos', avec ? n : 0);
+      if (avec) photos.forEach((p, i) => d.append('photos[]', p.jpeg, nomPhoto(i)));
+      attente(); try { await poste(d, avec ? 20000 : 12000, avec ? attente : () => {}); } catch (e) { console.warn('Envoi du devis :', e); continue; }
+      const reponse = `Nous vous répondons par e-mail à ${F.mel.value.trim()}, ou par téléphone au ${F.tel.value.trim()}.`;
+      $('#recap').hidden = $('.envois', F).hidden = true; $('.coche', F).style.display = '';
+      conclut('Demande envoyée', !n ? `Merci. ${reponse}` : avec ? `Merci, votre demande et ${pl(n, 'votre photo', `vos ${n} photos`)} sont bien parties. ${reponse}` : `Merci. ${reponse} ${pl(n, 'Votre photo n’a pas pu partir : envoyez-la', 'Vos photos n’ont pas pu partir : envoyez-les')} en répondant à notre e-mail.`);
+      retour.hidden = true; F.reset(); [...photos].forEach(retirePhoto); ditPhotos(''); litSurface(); surligne(); memoire.note('besi-devis', null); return;
+    }
+    conclut('Votre demande est prête', moyens());   // pas de PHP ou panne : le client envoie sa demande avec sa messagerie
+  } finally { suite.disabled = false; }
 }
 F.addEventListener('submit', e => { e.preventDefault(); if (etape > 2 || !verifie(etape)) return; if (etape < 2) { montre(etape + 1); garde(); } else envoie(); });
 retour.onclick = () => { montre(etape > 2 ? 0 : etape - 1, -1); garde(); };
@@ -366,7 +428,7 @@ F.addEventListener('input', e => {
 F.tel.addEventListener('blur', () => { const n = F.tel.value.replace(/\D/g, ''); if (/^0\d{9}$/.test(n)) F.tel.value = n.replace(/(\d\d)(?=\d)/g, '$1 '); });
 { // on retrouve sa saisie après un rechargement
   let d = null; try { d = JSON.parse(memoire.lit('besi-devis')); } catch { /* rien à reprendre */ }
-  if (d && d.v) { for (const e of $$('[name=travaux]', F)) e.checked = d.v.travaux.includes(e.value); for (const e of $$('[name=batiment]', F)) e.checked = e.value === d.v.batiment; for (const k of ['surface', 'ville', 'delai', 'nom', 'tel', 'mel', 'message']) if (d.v[k]) F[k].value = d.v[k]; montre(d.etape || 0, 1, true); } else montre(0, 1, true);
+  if (d && d.v) { for (const e of $$('[name=travaux]', F)) e.checked = d.v.travaux.includes(e.value); for (const e of $$('[name=batiment]', F)) e.checked = e.value === d.v.batiment; for (const k of ['surface', 'ville', 'delai', 'nom', 'tel', 'mel', 'message']) if (d.v[k]) F[k].value = d.v[k]; montre(d.photos ? 1 : d.etape || 0, 1, true); if (d.photos) ditPhotos('La page s’est rechargée : ajoutez à nouveau vos photos.'); } else montre(0, 1, true);
   litSurface(); surligne();
 }
 })();
