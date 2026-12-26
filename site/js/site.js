@@ -252,9 +252,10 @@ if (!calme && 'IntersectionObserver' in window) {
   const f = $('.compare'), c = $('#curseur'); let touche = false;
   const regle = v => f.style.setProperty('--x', v + '%'), dit = () => c.setAttribute('aria-valuetext', `${Math.round(c.value)} % avant, ${100 - Math.round(c.value)} % après`);
   c.addEventListener('input', () => { touche = true; regle(c.value); dit(); }); dit();
+  c.addEventListener('keydown', () => f.classList.remove('souris'));   // le contour de repérage ne sert qu'au clavier
   // au doigt ou à la souris, n'importe où sur l'image ; un geste vertical fait défiler la page normalement
   let depart = null; const pose = x => { const r = f.getBoundingClientRect(); touche = true; c.value = borne((x - r.left) / r.width) * 100; regle(c.value); dit(); };
-  f.addEventListener('pointerdown', e => { if (e.button) return; depart = [e.clientX, e.clientY]; f.classList.add('tire'); f.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse') { pose(e.clientX); e.preventDefault(); c.focus({ preventScroll: true }); } });
+  f.addEventListener('pointerdown', e => { if (e.button) return; depart = [e.clientX, e.clientY]; f.classList.add('tire', 'souris'); f.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse') { pose(e.clientX); e.preventDefault(); c.focus({ preventScroll: true }); } });
   f.addEventListener('pointermove', e => { if (!depart) return; const [x, y] = depart, dx = Math.abs(e.clientX - x); if (e.pointerType === 'mouse' || dx > 8 && dx > Math.abs(e.clientY - y) * 1.3) { depart = [-99, y]; pose(e.clientX); } });
   for (const n of ['pointerup', 'pointercancel']) f.addEventListener(n, e => { if (depart && n === 'pointerup') pose(e.clientX); depart = null; f.classList.remove('tire'); });
   // à la première apparition, la peau neuve recouvre l'ancienne, puis la main revient au visiteur

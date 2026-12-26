@@ -86,7 +86,7 @@ button, input, select, textarea { font: inherit; color: inherit }
 .ouverture p { font-size: 1.2rem; max-width: min(22em, 30vw) }
 .ligne { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em }
 .ligne > span { display: block }
-.js .attend .ligne > span { transform: translateY(108%) }
+.js .attend .ligne > span { transform: translateY(124%) }
 .js .ligne > span { transition: transform var(--ample) var(--pli) }
 .js .ligne:nth-child(2) > span { transition-delay: .09s }
 .js .ouverture p, .js .ouverture .actions { transition: transform var(--ample) var(--pli) .16s, opacity .5s .16s }
@@ -128,7 +128,7 @@ button, input, select, textarea { font: inherit; color: inherit }
 .poignee svg { position: absolute; top: 50%; left: 50%; width: 3.5rem; height: 3.5rem; max-width: none; margin: -1.75rem 0 0 -1.75rem; padding: .85rem; border-radius: 50%; background: #fff; fill: none; stroke: #0a3a8a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--vite) var(--pli) }
 .compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none }
 .compare.tire .poignee svg { transform: scale(1.12) }
-.compare:has(input:focus-visible) { outline: 3px solid var(--vif); outline-offset: 3px }
+.compare:not(.souris):has(input:focus-visible) { outline: 3px solid var(--vif); outline-offset: 3px }
 .etq { position: absolute; bottom: 1.2rem; padding: .35rem .8rem; background: #0a3a8a; color: #fff; font-weight: 640; border-radius: 3px; pointer-events: none }
 .gauche { left: var(--marge) } .cote-droit { right: var(--marge) }
 .note { padding: .8rem var(--marge) 0; font-size: .9rem; color: #52627f }
