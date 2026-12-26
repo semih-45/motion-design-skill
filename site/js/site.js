@@ -6,6 +6,8 @@ const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) 
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, etroit = matchMedia('(max-width: 760px)');
 const fil = matchMedia('(max-width: 1020px), (pointer: coarse) and (max-width: 1400px)');   // téléphone et tablette, même condition que dans site.css
 const memoire = { lit(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, note(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* navigation privée */ } } };
+const surGithub = /\.github\.io$/.test(location.hostname);   // lien de démonstration : le devis n'y envoie rien, et la page reste hors des moteurs de recherche
+if (surGithub) { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m); }
 
 /* ------------------------------------------------------------------ coordonnées, reprises de config.js */
 const chiffres = (R.telephone || '').replace(/[^\d+]/g, ''), telReel = chiffres.length > 7 && !/^\+?0+$/.test(chiffres);
@@ -388,7 +390,7 @@ function moyens() {
   return ecrit ? 'Il ne reste qu’à l’envoyer : choisissez comment, le message est déjà rédigé.' + (photos.length ? pl(photos.length, ' Ajoutez-y votre photo.', ' Ajoutez-y vos photos.') : '') : telReel ? `Appelez-nous au ${R.telephone} : vos réponses sont résumées ci-dessous.` : 'Le numéro et l’e-mail de BESI ne sont pas encore renseignés sur ce site : la demande ne peut pas encore partir. Vous pouvez copier le texte.';
 }
 function conclut(titre, mot) { $('h3', fin).textContent = titre; $('p', fin).textContent = mot; montre(3); }
-// aperçu, ou site ouvert par double-clic : rien ne peut partir, on montre le mail que l'entreprise recevra
+// aperçu, lien de démonstration, ou site ouvert par double-clic : rien ne peut partir, on montre le mail que l'entreprise recevra
 function demontre() {
   const b = document.createElement('b'); b.textContent = `${F.nom.value.trim()} (site BESI)\n${objet()}`;
   const j = document.createElement('span'); j.className = 'jointes'; j.append(...photos.map(p => { const c = document.createElement('canvas'); c.width = c.height = 264; c.getContext('2d').drawImage(p.toile, 0, 0); return c; }));
@@ -407,7 +409,7 @@ async function envoie() {
   const attente = p => { suite.textContent = 'Envoi en cours…' + (p > 0 && p < 1 ? ` ${Math.round(p * 100)}\u00a0%` : ''); };
   suite.disabled = true; attente(); await atelier; const n = photos.length;
   try {
-    if (R.envoi === 'apercu' || R.envoi && location.protocol === 'file:') return demontre();
+    if (R.envoi === 'apercu' || R.envoi && (surGithub || location.protocol === 'file:')) return demontre();
     for (const avec of !R.envoi ? [] : n ? [true, false] : [false]) {   // si les photos ne passent pas, la demande part quand même
       const d = new FormData(F); d.set('objet', objet()); d.set('texte', texte(avec ? 'jointes' : 'perdues')); d.set('nb_photos', avec ? n : 0);
       if (avec) photos.forEach((p, i) => d.append('photos[]', p.jpeg, nomPhoto(i)));

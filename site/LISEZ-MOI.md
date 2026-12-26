@@ -30,6 +30,12 @@ Le client peut joindre jusqu'à 6 photos. Elles sont réduites sur son appareil,
 
 Quand on ouvre `index.html` par double-clic, rien ne peut partir : le site montre à la place le mail que vous recevrez.
 
+## Montrer le site avant sa mise en ligne
+
+GitHub peut l'afficher gratuitement à une adresse provisoire, qui marche sur tous les téléphones : page `Settings` du projet, puis `Pages`, choisir la branche sous `Branch`, puis `Save`. L'adresse est `https://<compte>.github.io/<projet>/`.
+
+Le devis y reste en démonstration : rien ne part. L'adresse est tenue hors des moteurs de recherche, mais toute personne qui a le lien peut l'ouvrir. Pour l'enlever : même page, `Unpublish site`.
+
 ## Mettre en ligne
 
 Envoyez tout le contenu de ce dossier chez votre hébergeur (dossier `www` ou `public_html`). Avant l'ouverture, complétez `societe` dans `js/config.js` : ce sont les mentions légales obligatoires. Tant qu'une ligne manque, le site affiche « À compléter ».
