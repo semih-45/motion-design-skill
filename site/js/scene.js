@@ -1,4 +1,4 @@
-// Le film BESI : un bâtiment en acier, démonté puis remonté pièce par pièce au fil du défilement.
+// Le bâtiment BESI en acier, démonté puis remonté pièce par pièce : au fil du défilement sur ordinateur, en scènes courtes sur téléphone.
 // Rien à changer ici pour les textes, le téléphone ou les photos : voir index.html et config.js.
 (() => {
 const T = window.THREE;                                         // vendor/three.js
@@ -204,11 +204,20 @@ const PLANS = [
 ];
 
 // Place du bâtiment à l'écran : décalage (part de l'écran) et part de la largeur / hauteur occupée
-const PLACES = {
-  large: [[.205, .04, .5, .94], [.205, .03, .485, .9], [-.22, .02, .72, .96], [.21, .03, .7, .92], [-.18, .03, .74, .9], [-.22, .01, .74, .98], [-.235, .13, .45, .7]],
-  moyenne: [[.2, .05, .5, .94], [.2, .03, .5, .9], [-.22, .02, .72, .96], [.21, .03, .7, .92], [-.18, .03, .74, .9], [-.22, .01, .74, .98], [.23, .03, .5, .86]],
-  haute: [[0, .15, .89, .8], [0, -.13, 1.1, .7], [.05, -.225, 1.45, .56], [0, -.235, 1.25, .56], [.02, -.215, 1.35, .56], [.03, -.215, 1.45, .56], [0, .03, .95, .6]]
-};
+const PLACES = [[.205, .04, .5, .94], [.205, .03, .485, .9], [-.22, .02, .72, .96], [.21, .03, .7, .92], [-.18, .03, .74, .9], [-.22, .01, .74, .98], [-.235, .13, .45, .7]];
+
+// Téléphone et tablette : une scène courte par métier, qui se joue seule de u = 0 à u = 1.
+// s : durée en secondes · tour : angle parcouru par la caméra · t : ce qui bouge · haut : cadrage au-dessus du texte · cote : place à côté du texte
+const SCENES = [
+  { s: 2.6, haut: { place: [.03, -.01, .8, .9] }, cote: [.205, .04, .5, .94] },
+  { s: 2.3, tour: -18, t: { bard: [[0, 1], [.86, 0]], couv: [[.05, 1], [.93, 0]], etan: [[.1, 1], [1, 0]] }, haut: { place: [-.025, 0, .87, .96] }, cote: [.22, .01, .47, .94] },
+  { s: 2.4, tour: 16, t: { bard: [[0, 0], [1, 1]] }, haut: { place: [-.03, .01, .96, .96] }, cote: [-.265, .01, .56, .94] },
+  { s: 2.3, tour: -14, t: { couv: [[0, 0], [1, 1]] }, haut: { place: [-.05, .02, .95, .96] }, cote: [.23, .02, .62, .94], nue: true },   // sans enseigne : le bord de l'image la couperait
+  { s: 5, tour: 12, t: { etan: [[0, 0], [.54, 1]], pluie: [[.5, 0], [.57, 1], [.84, 1], [1, 0]], mouille: [[.5, 0], [.68, 1]] }, haut: { place: [0, 0, 1.05, .98] }, cote: [-.245, .02, .57, .94] },
+  { s: 3, tour: -8, t: { nuit: [[0, 1]], repar: [[.2, 0], [.88, 1]] }, haut: { place: [0, 0, 1, .98], az: 56, r: 5.9, c: [6.6, 5, -1] }, cote: [-.28, .01, .57, .96] },
+  { s: 1, haut: { place: [.03, .03, .8, .9] } }
+];
+const FINI = { bard: 1, couv: 1, etan: 1, pluie: 0, mouille: 0, nuit: 0, repar: 1 };
 
 window.Film = class Film {
   constructor(toile, { mobile = false, calme = false } = {}) {
@@ -223,8 +232,8 @@ window.Film = class Film {
     this.cam = new T.PerspectiveCamera(28, 1, 1, 420);
     this.plans = PLANS.map(x => ({ ...x })); this.p = 0; this.cible = 0; this.intro = 1; this.t = 0; this.choix = null; this.lueur = { bard: 0, couv: 0, etan: 0, serv: 0 };
     this.souris = { x: 0, y: 0, cx: 0, cy: 0 };
-    this.places = PLACES.large;
-    this.matieres(); this.lumieres(); this.charpente(); this.bardage(); this.enseigne(); this.halle(); this.toiture(); this.volumeBas(); this.sol(); this.averse();
+    this.places = PLACES;
+    this.matieres(); this.lumieres(); this.charpente(); this.bardage(); this.enseigne(); this.halle(); this.toiture(); this.volumeBas(); this.sol(); this.averse(); this.fondu();
     this.applique(0);
   }
 
@@ -488,9 +497,23 @@ window.Film = class Film {
     this.impacts.frustumCulled = false; this.impacts.renderOrder = 5; this.scene.add(this.impacts);
   }
 
+  /* Scènes courtes : le haut et le bas de l'image s'effacent dans la couleur de la page */
+  fondu() {
+    const m = this.bord = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
+      blending: 5, blendEquation: 100, blendSrc: 200, blendDst: 204, blendSrcAlpha: 200, blendDstAlpha: 204,   // l'image déjà dessinée est multipliée par l'opacité du voile
+      vertexShader: 'varying float y;void main(){y=position.y*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(0.,0.,0.,smoothstep(0.,.17,y)*smoothstep(0.,.12,1.-y));}' }));
+    m.frustumCulled = false; m.renderOrder = 9; m.visible = false; this.scene.add(m);
+  }
+
   /* Place chaque pièce pour la position p du film */
   applique(p) {
-    const v = {}, I = this.intro; for (const k in PISTES) v[k] = piste(PISTES[k], p);
+    const v = {}; for (const k in PISTES) v[k] = piste(PISTES[k], p);
+    this.regle(v, p > 3.7 && p < 4.7, p > 4.55 && p < 5.75, p > 3);
+  }
+  // seul : on ne pose que l'étanchéité ; service : on remplace la lame abîmée ; clos : les ombres de contact ignorent les couches en vol
+  regle(v, seul, service, clos) {
+    const I = this.intro;
     const i1 = part(I, .08, .86), i2 = part(I, .3, .95), i3 = part(I, .34, 1);
     if (I < 1) { v.bard = Math.min(v.bard, i1); v.couv = Math.min(v.couv, i2); v.etan = Math.min(v.etan, i3); }
     this.v = v;
@@ -499,12 +522,12 @@ window.Film = class Film {
     for (const k of this.toits) k.regle(v.couv);
     for (const k of this.couches) k.regle(part(v.etan, k.a, k.b));
     // la membrane descend repliée avec l'isolant, puis se déroule
-    const seul = p > 3.7 && p < 4.7, u = seul ? part(v.etan, .55, 1) : 1, h = seul ? (1 - pose(part(v.etan, .24, .6))) * 4.6 : (1 - pose(part(v.etan, .5, 1))) * 4.6;
+    const u = seul ? part(v.etan, .55, 1) : 1, h = seul ? (1 - pose(part(v.etan, .24, .6))) * 4.6 : (1 - pose(part(v.etan, .5, 1))) * 4.6;
     this.deroule(u, h);
     for (const o of this.lettres) { const e = o.userData, t = part(v.bard, .68 + e.d, .9 + e.d * .45), g = pose(t); o.position.set(e.x, e.y + (1 - g) * 6.4, e.z + (1 - g) * 2.2); o.visible = t > 0 || v.bard < .02 || this.intro === 1; }
     const hb = (1 - pose(part(v.bard, .3, 1))) * 1.5; for (const o of this.bas) o.position.y = o.userData.y + hb;
     // service : la lame abîmée sort, la neuve prend sa place
-    const service = p > 4.55 && p < 5.75; this.abimee.visible = service && v.repar < .62;
+    this.abimee.visible = service && v.repar < .62;
     if (service) {
       const e = this.lames.pieces[this.iAbimee], r = v.repar, sort = pose(part(r, 0, .5)), entre = pose(part(r, .4, 1));
       this.abimee.position.set(e.p.x + .015 + sort * 3.4, e.p.y - sort * sort * 1.2, e.p.z + sort * 2.2); this.abimee.rotation.setFromQuaternion(FACE.est); this.abimee.rotateX(-sort * .35);
@@ -521,25 +544,27 @@ window.Film = class Film {
     this.pluie.material.uniforms.k.value = v.pluie; this.pluie.visible = this.impacts.visible = v.pluie > .01;
     this.reflet.material.uniforms.force.value = mix(.34, .62, w); this.reflet.material.uniforms.onde.value = v.pluie; this.ombre.material.opacity = .42 * mix(1, .45, N);
     for (const k in this.lueurs) if (k !== 'serv') for (const c of this.lueurs[k]) { const x = M[c]; if (c !== 'jour') { x.emissive.setRGB(.16, .42, 1); x.emissiveIntensity = this.lueur[k] * .55; } }
-    COMMUN.ao.value = Math.min(v.bard, v.couv, p > 3 ? 1 : v.etan);
+    COMMUN.ao.value = Math.min(v.bard, v.couv, clos ? 1 : v.etan);
     this.rendu.shadowMap.needsUpdate = true;
   }
 
   camera(p) {
-    const P = this.plans, k = borne(Math.floor(p), 0, P.length - 2), f = doux(part(p - k, .1, .9)), a = P[k], b = P[k + 1], I = 1 - doux(part(this.intro, 0, 1));
-    const lie = (x, y) => mix(x, y, f), s = this.souris, c = this.cam, [ox, oy, fw, fh] = this.places[k].map((v, i) => lie(v, this.places[k + 1][i]));
-    const az = (lie(a.az, b.az) + (p - k - f) * 5 + I * 26 + s.cx * 3.2 + Math.sin(this.t * .16) * (this.calme ? 0 : .8)) * DEG;
-    const el = (lie(a.el, b.el) - I * 5 + s.cy * 1.6) * DEG, fov = lie(a.f, b.f);
-    const R = lie(a.r, b.r) * (1 - I * .22), tan = Math.tan(fov * DEG / 2), asp = this.L / this.H;
-    const D = Math.max(R / (tan * fh), R * 1.12 / (tan * asp * fw));
-    const X = V(lie(a.c[0], b.c[0]), lie(a.c[1], b.c[1]), lie(a.c[2], b.c[2]));
-    c.fov = fov; c.aspect = asp; c.position.set(X.x + D * Math.cos(el) * Math.sin(az), Math.max(.6, X.y + D * Math.sin(el)), X.z + D * Math.cos(el) * Math.cos(az)); c.lookAt(X);
+    const P = this.plans, k = borne(Math.floor(p), 0, P.length - 2), f = doux(part(p - k, .1, .9)), a = P[k], b = P[k + 1], I = 1 - doux(part(this.intro, 0, 1)), s = this.souris, vit = this.calme ? 0 : 1;
+    const lie = (x, y) => mix(x, y, f), liste = (x, y) => x.map((v, i) => lie(v, y[i]));
+    this.vise({
+      az: lie(a.az, b.az) + (p - k - f) * 5 + I * 26 + s.cx * 3.2 + Math.sin(this.t * .16) * .8 * vit, el: lie(a.el, b.el) - I * 5 + s.cy * 1.6, c: liste(a.c, b.c),
+      r: lie(a.r, b.r) * (1 - I * .22), f: lie(a.f, b.f), e: lie(a.e, b.e) + I * 2.4 + Math.sin(this.t * .22) * .14 * vit, place: liste(this.places[k], this.places[k + 1])
+    });
+  }
+  vise({ az, el, c: cible, r, f, e, place: [ox, oy, fw, fh] }) {
+    const c = this.cam, tan = Math.tan(f * DEG / 2), asp = this.L / this.H, D = Math.max(r / (tan * fh), r * 1.12 / (tan * asp * fw)), X = V(...cible), a = az * DEG, b = el * DEG;
+    c.fov = f; c.aspect = asp; c.position.set(X.x + D * Math.cos(b) * Math.sin(a), Math.max(.6, X.y + D * Math.sin(b)), X.z + D * Math.cos(b) * Math.cos(a)); c.lookAt(X);
     c.setViewOffset(this.L, this.H, -ox * this.L, -oy * this.H, this.L, this.H); c.updateMatrixWorld();
-    this.scene.environmentRotation.y = lie(a.e, b.e) + I * 2.4 + Math.sin(this.t * .22) * (this.calme ? 0 : .14);
+    this.scene.environmentRotation.y = e;
   }
 
-  taille(L, H, dpr, place) {
-    this.places = Array.isArray(place) ? place : PLACES[place] || PLACES.large;
+  taille(L, H, dpr, places) {
+    if (places) this.places = places;
     if (this.L === L && this.H === H && this.dpr === dpr) return;   // changer la taille efface l'image : seulement si besoin
     this.L = L; this.H = H; this.dpr = dpr;
     this.rendu.setPixelRatio(dpr); this.rendu.setSize(L, H, false);
@@ -548,25 +573,51 @@ window.Film = class Film {
 
   static get PLACES() { return PLACES; }
 
-  /* Dessine une image ; rend vrai si le film bouge encore */
+  static duree(k) { return SCENES[k].s; }
+
+  /* Prépare les matières sans bloquer la page : certains téléphones mettent plus d'une seconde */
+  async prepare() {
+    const r = this.rendu; r.setRenderTarget(this.miroir); const a = r.compileAsync(this.scene, this.cam);
+    r.setRenderTarget(null); await Promise.all([a, r.compileAsync(this.scene, this.cam)]);
+  }
+
+  /* Éclaire doucement les parties choisies dans le devis ; rend vrai tant que la lumière change */
+  eclaire(dt) {
+    let bouge = false;
+    for (const n in this.lueur) { const c = this.choix && this.choix.includes(n) ? 1 : 0, d = c - this.lueur[n]; if (Math.abs(d) > .002) { this.lueur[n] += d * (1 - Math.exp(-dt * 8)); bouge = true; } }
+    return bouge;
+  }
+
+  /* Téléphone et tablette : dessine la scène k à l'avancement u. large : le bâtiment se range sur le côté, le texte tient en face */
+  vignette(k, u, large) {
+    const s = SCENES[k], a = PLANS[k], v = { ...FINI }, I = k ? 1 - doux(u) : 0, J = k ? 0 : 1 - doux(u), tour = s.tour || 0, choix = this.lueur;
+    for (const n in s.t) v[n] = piste(s.t[n], u);
+    this.intro = k ? 1 : u; this.t = u * s.s; this.vu = -1; this.bord.visible = true;
+    if (k < 6) this.lueur = { bard: 0, couv: 0, etan: 0, serv: 0 };   // les travaux choisis ne s'éclairent que dans le devis
+    this.regle(v, k === 4, k === 5, k > 2); this.lueur = choix;
+    const c = { ...a, ...(large ? { place: s.cote } : s.haut) };
+    if (s.nue) for (const o of this.lettres) o.visible = false;
+    this.vise({ ...c, az: c.az + I * tour + J * 26, el: c.el - J * 5, r: c.r * (1 - I * .06 - J * .22), e: c.e + I * .7 + J * 2.4 });
+    this.dessine();
+  }
+
+  /* Dessine une image du film ; rend vrai si le film bouge encore */
   image(dt) {
-    this.t += dt; const s = this.souris, k = 1 - Math.exp(-dt * 7), k2 = 1 - Math.exp(-dt * 3);
+    this.bord.visible = false; this.t += dt; const s = this.souris, k = 1 - Math.exp(-dt * 7), k2 = 1 - Math.exp(-dt * 3);
     const avant = this.p; this.p += (this.cible - this.p) * k; if (Math.abs(this.cible - this.p) < .0004) this.p = this.cible;
     s.cx += (s.x - s.cx) * k2; s.cy += (s.y - s.cy) * k2;
-    let bouge = this.p !== avant || this.intro < 1 || this.p !== this.vu;
-    for (const n in this.lueur) { const c = this.choix && this.choix.includes(n) ? 1 : 0, d = c - this.lueur[n]; if (Math.abs(d) > .002) { this.lueur[n] += d * (1 - Math.exp(-dt * 8)); bouge = true; } }
+    const bouge = this.eclaire(dt) || this.p !== avant || this.intro < 1 || this.p !== this.vu;
     if (bouge) { this.applique(this.p); this.vu = this.p; }
-    this.dessine(); return bouge;
+    this.camera(this.p); this.dessine(); return bouge;
   }
   dessine() {
     const r = this.rendu, u = this.pluie.material.uniforms; u.t.value = this.t; this.reflet.material.uniforms.t.value = this.t;
-    this.camera(this.p);
     // passe miroir
     const c = this.cam, m = this.camM, sc = this.scene, d = new T.Vector3(0, 0, -1).applyQuaternion(c.quaternion), haut = new T.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
     m.position.set(c.position.x, -c.position.y, c.position.z); m.up.set(haut.x, -haut.y, haut.z);
     m.lookAt(m.position.x + d.x, m.position.y - d.y, m.position.z + d.z); m.projectionMatrix.copy(c.projectionMatrix); m.projectionMatrix.elements[8] *= -1; m.projectionMatrixInverse.copy(m.projectionMatrix).invert(); m.updateMatrixWorld();   // vue miroir : gauche et droite s'inversent
     this.matM.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
-    const cache = [this.ombre, this.contact, this.reflet, this.pluie, this.impacts], vis = cache.map(o => o.visible); cache.forEach(o => o.visible = false);
+    const cache = [this.ombre, this.contact, this.reflet, this.pluie, this.impacts, this.bord], vis = cache.map(o => o.visible); cache.forEach(o => o.visible = false);
     r.setRenderTarget(this.miroir); r.clear(); r.render(sc, m); r.setRenderTarget(null); cache.forEach((o, i) => o.visible = vis[i]);
     r.render(sc, c);
   }

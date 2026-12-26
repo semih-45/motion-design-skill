@@ -33,7 +33,8 @@
   <button id="burger" type="button" aria-expanded="false" aria-controls="menu"><span class="hors">Menu</span><i></i><i></i></button>
 </header>
 
-<!-- Le plateau : décor bleu, grands mots, bâtiment 3D. Il reste fixe pendant que les chapitres défilent. -->
+<!-- Ordinateur : décor bleu, grands mots et bâtiment 3D restent fixes pendant que les chapitres défilent.
+     Téléphone et tablette : chaque chapitre a sa propre image (.vue), qui défile avec la page. -->
 <div id="plateau" aria-hidden="true">
   <div class="decor"></div>
   <div class="mots"><span>BARDAGE</span><span>COUVERTURE</span><span>ÉTANCHÉITÉ</span><span>SERVICE</span></div>
@@ -47,6 +48,7 @@
   <div id="film">
     <section class="chapitre ouverture" id="accueil">
       <div class="tient">
+        <div class="vue" data-vue="0" data-secours="img/nuit-1280.webp" aria-hidden="true"></div>
         <div class="legende">
           <h1><span class="ligne"><span>Votre bâtiment,</span></span> <span class="ligne"><span>habillé et étanche.</span></span></h1>
           <p>Bardage, couverture, étanchéité&nbsp;: BESI pose, rénove et répare tout ce qui protège un bâtiment.</p>
@@ -60,6 +62,7 @@
 
     <section class="chapitre" id="metiers">
       <div class="tient">
+        <div class="vue" data-vue="1" data-secours="img/apres-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-metiers.webp" alt="" width="1000" height="880" loading="lazy"></div>
         <div class="legende">
           <h2>Trois métiers, une&nbsp;seule équipe.</h2>
           <p>L’eau entre toujours par les raccords&nbsp;: un angle, une rive, un acrotère. Quand la même entreprise s’occupe de la façade et du toit, ces raccords sont pensés dès le départ.</p>
@@ -69,6 +72,7 @@
 
     <section class="chapitre droite" id="bardage">
       <div class="tient">
+        <div class="vue" data-vue="2" data-secours="img/bardage-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-bardage.webp" alt="" width="1000" height="880" loading="lazy"></div>
         <div class="legende">
           <h2>Bardage</h2>
           <p>La façade qui protège, isole et donne son allure au bâtiment.</p>
@@ -84,6 +88,7 @@
 
     <section class="chapitre" id="couverture">
       <div class="tient">
+        <div class="vue" data-vue="3" data-secours="img/couverture-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-couverture.webp" alt="" width="1000" height="880" loading="lazy"></div>
         <div class="legende">
           <h2>Couverture</h2>
           <p>Un toit qui résiste au vent, laisse passer la lumière et évacue l’eau.</p>
@@ -99,6 +104,7 @@
 
     <section class="chapitre droite long" id="etancheite">
       <div class="tient">
+        <div class="vue" data-vue="4" data-secours="img/etancheite-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-etancheite.webp" alt="" width="1000" height="880" loading="lazy"></div>
         <div class="legende">
           <h2>Étanchéité</h2>
           <p>Sur un toit plat, l’eau ne pardonne rien. Quatre couches, posées dans le bon ordre&nbsp;:</p>
@@ -114,6 +120,7 @@
 
     <section class="chapitre droite" id="service">
       <div class="tient">
+        <div class="vue" data-vue="5" data-secours="img/avant-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-service.webp" alt="" width="1000" height="880" loading="lazy"></div>
         <div class="legende">
           <h2>Service industriel</h2>
           <p>Une fuite, une lame abîmée, une toiture qui vieillit&nbsp;: nous réparons sans tout refaire.</p>
@@ -178,6 +185,7 @@
       <a class="grand-tel" data-tel href="#formulaire"></a>
       <p class="zone" data-champ="zone"></p>
       <p class="zone" data-champ="horaires"></p>
+      <div class="vue" data-vue="6" data-secours="img/nuit-1280.webp" aria-hidden="true"></div>
     </div>
 
     <form id="formulaire" novalidate>
@@ -272,6 +280,6 @@
 </dialog>
 
 <script src="js/config.js"></script>
-<script src="js/site.js"></script>
+<script src="js/site.js" onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

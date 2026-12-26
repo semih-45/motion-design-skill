@@ -1,9 +1,10 @@
-// La page BESI : coordonnées, film au défilement, avant/après, galerie et demande de devis.
+// La page BESI : coordonnées, bâtiment 3D, avant/après, galerie et demande de devis.
 // Les réglages (téléphone, e-mail, photos…) sont dans config.js.
 (() => {
 const R = window.BESI || {}, $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
 const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
-const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, etroit = matchMedia('(max-width: 760px)'), haute = matchMedia('(max-width: 1020px) and (orientation: portrait), (max-width: 620px)');
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, etroit = matchMedia('(max-width: 760px)');
+const fil = matchMedia('(max-width: 1020px), (pointer: coarse) and (max-width: 1400px)');   // téléphone et tablette, même condition que dans site.css
 const memoire = { lit(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, note(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* navigation privée */ } } };
 
 /* ------------------------------------------------------------------ coordonnées, reprises de config.js */
@@ -40,31 +41,22 @@ menu.addEventListener('click', e => e.target.closest('a') && bascule(false));
 addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('ouvert')) { bascule(false); burger.focus(); } });
 etroit.addEventListener('change', () => bascule(false));
 
-/* ------------------------------------------------------------------ le film suit le défilement */
-const plateau = $('#plateau'), filmEl = $('#film'), chapitres = $$('.chapitre'), devis = $('#devis'), mots = $$('.mots span'), tete = $('#tete');
-let film = null, H = 1, L = 1, bornes = [], zones = [], finFilm = 0, hautDevis = 0, dernierP = -1, visible = true;
+/* ------------------------------------------------------------------ ordinateur : le film suit le défilement */
+const plateau = $('#plateau'), filmEl = $('#film'), chapitres = $$('.chapitre'), textes = chapitres.map(c => $('.legende', c)), devis = $('#devis'), mots = $$('.mots span'), tete = $('#tete');
+let toile = $('#toile'), film = null, H = 1, L = 1, bornes = [], finFilm = 0, hautDevis = 0, dernierP = -1, visible = true;
 
 function mesure() {
-  L = plateau.clientWidth; H = innerHeight; const y = scrollY;
+  H = innerHeight; if (fil.matches) return;
+  L = plateau.clientWidth; const y = scrollY;
   bornes = chapitres.map((c, k) => { const r = c.getBoundingClientRect(), t = r.top + y; return { t, b: t + r.height - H, k }; });
-  mots.forEach(m => { m.style.fontSize = '100px'; m.style.fontSize = (100 * L * (haute.matches ? 2.1 : 1.06) / m.offsetWidth).toFixed(1) + 'px'; });
-  finFilm = filmEl.getBoundingClientRect().bottom + y; hautDevis = $('#realisations').getBoundingClientRect().bottom + y; dernierP = -1; zones = libres();
+  mots.forEach(m => { m.style.fontSize = '100px'; m.style.fontSize = (100 * L * 1.06 / m.offsetWidth).toFixed(1) + 'px'; });
+  finFilm = filmEl.getBoundingClientRect().bottom + y; hautDevis = $('#realisations').getBoundingClientRect().bottom + y; dernierP = -1;
 }
-// Place laissée libre par le texte, chapitre par chapitre : [haut, bas] en pixels. Le bâtiment vient s'y caler, quel que soit le téléphone.
-function libres() {
-  const bas = etroit.matches ? $('#barre').offsetHeight : 0, z = chapitres.map((c, k) => { const t = c.firstElementChild, l = t.firstElementChild, y = l.offsetTop; return k ? [tete.offsetHeight * .7, y - 8] : [y + l.offsetHeight + 14, t.clientHeight - bas - 14]; });
-  const a = $('.appel'), d = [...a.children].filter(e => !e.hidden).pop(), y = parseFloat(getComputedStyle(devis).paddingTop);
-  return [...z, [y + d.offsetTop + d.offsetHeight + 16, haute.matches ? Math.min(y + a.offsetHeight, H - bas - 10) : H - 24]];
-}
-const ETENDUE = [[.34, .3], [.45, .36], [.39, .41], [.42, .5], [.37, .5], [.47, .37], [.35, .3]];   // hauteur du bâtiment au-dessus et au-dessous du point visé
-const CADRE = [[0, .89], [0, 1.1], [.05, 1.45], [0, 1.25], [.02, 1.35], [.03, 1.45], [0, .95]];       // décalage et largeur, écran haut
-function cale(k, ox, fw, max) {
-  const h = plateau.clientHeight, [a, b] = zones[k], [u, d] = ETENDUE[k], f = borne((b - a) / h / (u + d), .2, max), e = Math.min(f, L / h * fw / 1.12);
-  return [ox, (a + b) / 2 / h + (u - d) / 2 * e - .5, fw, f];
-}
+// Dans la partie devis, le bâtiment prend la place libre sous le numéro, quelle que soit la hauteur de l'écran
 function places() {
-  if (haute.matches) return CADRE.map(([ox, fw], k) => cale(k, ox, fw, k > 1 && k < 6 ? .6 : .8));
-  const P = window.Film.PLACES; return L < 1021 ? P.moyenne : [...P.large.slice(0, 6), cale(6, P.large[6][0], P.large[6][2], P.large[6][3])];
+  const P = window.Film.PLACES, [ox, , fw, max] = P[6], d = [...$('.appel').children].filter(e => e.offsetHeight).pop(), h = plateau.clientHeight;
+  const a = parseFloat(getComputedStyle(devis).paddingTop) + d.offsetTop + d.offsetHeight + 16, b = H - 24, f = borne((b - a) / h / .65, .2, max), e = Math.min(f, L / h * fw / 1.12);
+  return [...P.slice(0, 6), [ox, (a + b) / 2 / h + .025 * e - .5, fw, f]];
 }
 // Pendant qu'un texte est à l'écran, le film avance de k-0,3 à k+0,3 ; entre deux textes, la caméra voyage.
 // Après le dernier chapitre, la scène reste de nuit : la photo de nuit qui suit prend le relais.
@@ -83,24 +75,25 @@ const DECORS = [['#2f78e6', '#0f4bb0', '#052560', 66], ['#3b86f2', '#1456c4', '#
 function decor(p) {
   const k = borne(Math.floor(p), 0, 5), f = borne((p - k - .2) / .6), A = DECORS[k], B = DECORS[k + 1];
   for (let i = 0; i < 3; i++) plateau.style.setProperty('--c' + (i + 1), `rgb(${A[i].map((v, j) => Math.round(mix(v, B[i][j], f))).join()})`);
-  plateau.style.setProperty('--fx', (haute.matches ? 50 : mix(A[3], k > 4 && L < 1021 ? 70 : B[3], f)).toFixed(1) + '%');
-  if (haute.matches) plateau.style.setProperty('--vt', (mix(zones[k][1], zones[k + 1][1], f) / plateau.clientHeight * 100).toFixed(1) + '%');
+  plateau.style.setProperty('--fx', mix(A[3], B[3], f).toFixed(1) + '%');
   // entre deux chapitres, le nom du suivant traverse l'écran derrière le bâtiment
   if (!calme) mots.forEach((m, j) => {
     const i = j % 4, d = (p - (i + 1.5)) / .15, o = borne((1 - Math.abs(d)) * 3.2);
-    m.style.opacity = o.toFixed(3); if (o) m.style.transform = `translate3d(${(-50 - d * (haute.matches ? 62 : 30)).toFixed(2)}%,-50%,0)`;
+    m.style.opacity = o.toFixed(3); if (o) m.style.transform = `translate3d(${(-50 - d * 30).toFixed(2)}%,-50%,0)`;
   });
 }
 function legendes(y) {
   for (const { t, b, k } of bornes) {
-    const c = chapitres[k], e = borne((y - t + H * .2) / (H * .16)), s = borne((y - b - H * .01) / (H * .12)), l = c.firstElementChild.firstElementChild;
-    if (k) c.classList.toggle('la', y > t - H * .2);
+    const e = borne((y - t + H * .2) / (H * .16)), s = borne((y - b - H * .01) / (H * .12)), l = textes[k];
+    if (k) chapitres[k].classList.toggle('la', y > t - H * .2);
     l.style.opacity = (k ? Math.min(e, 1 - s) : 1 - s).toFixed(3); l.style.visibility = y > b + H || y < t - H ? 'hidden' : '';
   }
 }
 
 function defile() {
-  const y = scrollY, surScene = y < finFilm - 1 || y + H > hautDevis;
+  const y = scrollY;
+  if (fil.matches) { tete.classList.toggle('pose', y > 24); return; }
+  const surScene = y < finFilm - 1 || y + H > hautDevis;
   tete.classList.toggle('pose', y > finFilm - 90);
   if (surScene !== visible) { visible = surScene; plateau.classList.toggle('cache', !visible); }
   if (!visible) return;
@@ -112,49 +105,139 @@ function defile() {
   legendes(y); reveille();
 }
 
-/* ------------------------------------------------------------------ boucle d'images : seulement quand la scène est visible */
-let boucle = 0, avant = 0, repos = 0, dpr = 1, cadence = 16, compte = 0, debutIntro = 0;
-const plafond = () => Math.min(devicePixelRatio || 1, 2, Math.sqrt((etroit.matches ? 2.6e6 : 8.3e6) / (L * plateau.clientHeight)));
-const cadre = () => film && film.taille(L, plateau.clientHeight, dpr, places());
-function reveille() { if (film && !boucle && visible) { avant = performance.now(); boucle = requestAnimationFrame(image); } }
+// boucle d'images : seulement quand la scène est visible
+let boucle = 0, avant = 0, dpr = 1, cadence = 16, compte = 0, debutIntro = 0, essai = null, stable = false;
+const plafond = () => Math.min(devicePixelRatio || 1, 2, fil.matches ? 2 : Math.sqrt(8.3e6 / (L * plateau.clientHeight)));
+const cadre = () => film && !fil.matches && film.taille(L, plateau.clientHeight, dpr, places());
+// qualité adaptée à l'appareil : si les images traînent, on baisse la définition
+function adapte(ms) {
+  if (ms >= 100) return;
+  cadence += (ms - cadence) * (fil.matches ? .16 : .06); if (++compte <= (fil.matches ? 14 : 50)) return; compte = 0;
+  if (essai && cadence < essai.cadence * .85) essai = null;   // la baisse a servi
+  if (stable) return;
+  if (essai && (essai.n > 1 || dpr <= .8)) { dpr = essai.dpr; essai = null; stable = true; }   // deux baisses sans effet : c'est l'appareil qui limite les images (économie d'énergie), on remonte et on n'y touche plus
+  else if (cadence > 25 && dpr > .8) { essai ||= { dpr, cadence, n: 0 }; essai.n++; dpr = Math.max(.8, dpr * .82); }
+  else if (cadence < 12 && dpr < plafond() * .98) dpr = Math.min(plafond(), dpr * 1.1);
+  else return;
+  cadre();
+}
+function reveille() { if (film && !boucle && visible && !fil.matches) { avant = performance.now(); boucle = requestAnimationFrame(image); } }
 function image(t) {
-  boucle = 0; if (!film || !visible) return;
-  const ms = Math.min(100, t - avant), dt = ms / 1000; avant = t;
+  boucle = 0; if (!film || !visible || fil.matches) return;
+  const ms = Math.min(100, t - avant); avant = t;
   if (film.intro < 1) film.intro = borne((t - (debutIntro ||= t)) / 2600);
-  const bouge = film.image(dt);
-  // qualité adaptée à l'appareil : si les images traînent, on baisse un peu la définition
-  if (bouge && ms < 100) { cadence += (ms - cadence) * .06; if (++compte > 50) { if (cadence > 25 && dpr > .8) { dpr = Math.max(.8, dpr * .85); cadre(); compte = 0; } else if (cadence < 12 && dpr < plafond() * .98) { dpr = Math.min(plafond(), dpr * 1.1); cadre(); compte = 0; } } }
+  const bouge = film.image(ms / 1000); if (bouge) adapte(ms);
   if (calme && !bouge) return;
   boucle = requestAnimationFrame(image);
 }
-function secours() { film = null; $('#toile').hidden = true; const i = $('#secours'); i.src = i.dataset.src; i.hidden = false; }
+
+/* ------------------------------------------------------------------ téléphone et tablette : une scène courte par métier */
+// La page défile normalement. Quand une image arrive à l'écran, sa scène se joue une fois toute seule, puis reste posée.
+// Un seul moteur 3D passe d'une image à l'autre ; chaque scène terminée est gardée en photo, donc rien ne tourne pendant la lecture.
+// Sur téléphone, le début de chaque scène est une image du dossier img : elle est là tout de suite, même si le réseau est lent.
+const vues = $$('.vue').map(e => ({ e, k: +e.dataset.vue, debut: $('.debut', e), photo: e.appendChild(document.createElement('canvas')), part: 0, depuis: 0, faite: calme || e.dataset.vue === '6', etat: -1 }));   // etat de la photo : -1 vide, 0 début, 1 fin
+const libre = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 120 }) : f => setTimeout(f, 24);
+let enCours = null, depart = 0, attente = 0, lueur = 0, pretDepuis = 0;
+
+function pose(v, u, def) { film.taille(v.e.clientWidth, v.e.clientHeight, def); film.vignette(v.k, u, v.large); }
+function photographie(v, u) {   // la dernière image est tirée à la définition réelle de l'écran
+  if (v.k > 5) film.eclaire(9);
+  pose(v, u, u ? Math.min(devicePixelRatio || 1, 3, Math.sqrt(5e6 / (v.e.clientWidth * v.e.clientHeight))) : dpr);
+  v.photo.width = toile.width; v.photo.height = toile.height; v.photo.getContext('2d').drawImage(toile, 0, 0); v.etat = u; v.e.classList.add('pleine'); v.e.classList.toggle('faite', !!u);
+}
+function joue(v) { enCours = v; depart = 0; pose(v, 0, dpr); v.e.append(toile); v.e.classList.add('pleine', 'joue'); requestAnimationFrame(anime); }
+function anime(t) {
+  const v = enCours; if (!v || !film || !fil.matches) return;
+  if (!depart) depart = avant = t;
+  const u = borne((t - depart) / 1000 / window.Film.duree(v.k)), ms = t - avant; avant = t;
+  if (u < 1 && v.part > .03) { pose(v, u, dpr); if (ms) adapte(ms); requestAnimationFrame(anime); return; }
+  enCours = null; v.faite = true; photographie(v, 1); toile.remove(); v.e.classList.remove('joue'); suivant();
+}
+function suivant() {
+  if (!film || !fil.matches || enCours || lueur) return;
+  const la = vues.filter(v => v.e.clientWidth), reste = la.filter(v => v.etat !== +v.faite && (v.faite || v.k && (v.large || !v.debut))), prete = la.filter(v => !v.faite && v.depuis).sort((a, b) => b.part - a.part)[0];
+  // l'ouverture attend que les autres images soient prêtes : on peut ensuite descendre aussi vite qu'on veut, rien n'est vide
+  if (prete && (prete.k || !reste.length || performance.now() - pretDepuis > 900)) {
+    // une image traversée à toute vitesse ne démarre pas : on attend que le doigt ralentisse
+    if (performance.now() - prete.depuis > 140) joue(prete); else if (!attente) attente = setTimeout(() => { attente = 0; suivant(); }, 150);
+    return;
+  }
+  if (attente || !reste.length) return;
+  attente = -1; libre(() => {
+    attente = 0; if (!film || !fil.matches || enCours || lueur) return;
+    const loin = v => { const r = v.e.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - H / 2); }, v = reste.filter(v => v.e.clientWidth && v.etat !== +v.faite).sort((a, b) => loin(a) - loin(b))[0];
+    if (v) photographie(v, +v.faite); suivant();
+  });
+}
+// tablette : à côté du formulaire, le bâtiment éclaire les travaux choisis
+function eclaire() {
+  const v = vues[6]; if (enCours || lueur || v.etat < 0 || !v.e.clientWidth) return;
+  let t0 = performance.now(); v.e.append(toile); v.e.classList.add('joue');
+  const pas = t => { lueur = 0; if (!film || !fil.matches || enCours) return; const encore = film.eclaire(Math.min(.1, (t - t0) / 1000)); t0 = t; if (encore) { pose(v, 1, dpr); lueur = requestAnimationFrame(pas); } else { photographie(v, 1); toile.remove(); v.e.classList.remove('joue'); suivant(); } };
+  pose(v, 1, dpr); lueur = requestAnimationFrame(pas);
+}
+const pas20 = Array.from({ length: 21 }, (_, i) => i / 20);
+const oeil = new IntersectionObserver(l => {
+  for (const { target, boundingClientRect: r, intersectionRect: i } of l) {
+    // l'en-tête et la barre du bas cachent un peu d'image : on ne compte que ce qui se voit vraiment
+    const v = vues[target.dataset.vue], h = Math.min(r.height, innerHeight - 118), net = Math.min(i.height, Math.min(r.bottom, innerHeight - 62) - Math.max(r.top, 56));
+    v.part = h > 0 ? borne(net / h) : 0; v.depuis = v.part > .55 ? v.depuis || performance.now() : 0;
+  }
+  suivant();
+}, { threshold: pas20 });
+const lecteur = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting && fil.matches) e.target.closest('.chapitre').classList.add('la'); });
+const formats = new ResizeObserver(l => { for (const e of l) { const v = vues[e.target.dataset.vue], f = e.contentRect.width + 'x' + e.contentRect.height; if (v.f && v.f !== f) v.etat = -1; v.f = f; v.large = getComputedStyle(v.e).position === 'absolute'; } suivant(); });
+
+/* ------------------------------------------------------------------ mise en route, et passage d'un mode à l'autre */
+function installe() {
+  cancelAnimationFrame(boucle); boucle = 0; enCours = null;
+  for (const o of [oeil, lecteur, formats]) o.disconnect();
+  if (fil.matches) {
+    for (const t of textes) t.style.opacity = t.style.visibility = '';
+    if (film) toile.remove();
+    for (const v of vues) { v.part = v.depuis = 0; v.large = getComputedStyle(v.e).position === 'absolute'; if (v.debut && !v.large) v.debut.loading = 'eager'; v.e.classList.remove('joue'); oeil.observe(v.e); formats.observe(v.e); } for (const t of textes) lecteur.observe(t);
+  } else if (film) { if (toile.parentElement !== plateau) plateau.insertBefore(toile, $('#secours')); if (vues[0].faite) film.intro = 1; film.vu = -1; }
+  mesure(); dpr = plafond(); cadre(); defile(); suivant();
+}
+function secours() {   // pas de 3D sur cet appareil : des images fixes prennent la place
+  film = null; toile.remove();
+  if (!fil.matches) { const i = $('#secours'); i.src = i.dataset.src; i.hidden = false; return; }
+  for (const v of vues) if (v.etat < 1 && v.e.clientWidth) { const i = new Image(); i.src = v.e.dataset.secours; i.alt = ''; v.e.replaceChildren(i); v.e.classList.add('pleine'); v.etat = 1; }
+}
+let essais = 0;
+function perdu() {   // le téléphone a repris la mémoire graphique : les images déjà posées restent, le reste repart d'un moteur neuf
+  film = null; enCours = null; lueur = 0; const t = toile.cloneNode(); toile.replaceWith(t); toile = t; if (fil.matches) toile.remove();
+  if (essais++ < 2) setTimeout(lance, 400); else secours();
+}
 
 const charge = src => new Promise((oui, non) => { const s = document.createElement('script'); s.src = src; s.onload = oui; s.onerror = () => non(new Error(src)); document.head.append(s); });
 async function lance() {
-  const toile = $('#toile');
   try {
-    await charge('js/vendor/three.js'); await charge('js/scene.js');
-    film = new window.Film(toile, { mobile: etroit.matches || matchMedia('(pointer: coarse)').matches, calme });
-    toile.addEventListener('webglcontextlost', secours);
-    dpr = plafond(); cadre();
-    film.intro = calme || scrollY > 200 || memoire.lit('besi-vu') ? 1 : 0; memoire.note('besi-vu', '1');
-    dernierP = -1; defile(); film.image(0); toile.classList.add('prete'); surligne(); reveille();
-  } catch (e) { console.warn('Affichage 3D indisponible, image fixe à la place.', e); secours(); }
+    if (!window.Film) { await charge('js/vendor/three.js'); await charge('js/scene.js'); }
+    const f = new window.Film(toile, { mobile: etroit.matches || matchMedia('(pointer: coarse)').matches, calme });
+    toile.addEventListener('webglcontextlost', perdu);
+    if (fil.matches) await f.prepare();
+    const vu = calme || scrollY > 200 || memoire.lit('besi-vu'); memoire.note('besi-vu', '1');
+    film = f; pretDepuis = performance.now(); film.intro = vu ? 1 : 0; vues[0].faite ||= !!vu; dernierP = -1; installe();
+    if (!fil.matches) { film.image(0); vues[0].faite = true; }
+    toile.classList.add('prete'); surligne(); reveille();
+  } catch (e) { console.warn('Affichage 3D indisponible, images fixes à la place.', e); secours(); }
 }
 
 { // trame très fine : évite les bandes visibles dans les grands dégradés bleus
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128);
   for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 5; }
-  x.putImageData(d, 0, 0); plateau.style.setProperty('--trame', `url(${c.toDataURL()})`);
+  x.putImageData(d, 0, 0); document.documentElement.style.setProperty('--trame', `url(${c.toDataURL()})`);
 }
-mesure(); defile();
+installe();
 addEventListener('scroll', defile, { passive: true });
+fil.addEventListener('change', () => { installe(); if (!film) { if (window.Film) secours(); } else { toile.classList.add('prete'); surligne(); reveille(); } });
 // au clavier, le numéro peut recevoir le focus alors que la page blanche le cache encore : on la lève
-$('.appel').addEventListener('focusin', e => { if (scrollY < hautDevis - 1 && e.target.matches(':focus-visible')) scrollTo({ top: hautDevis, behavior: 'instant' }); });
-new ResizeObserver(() => { mesure(); if (film) { dpr = Math.min(dpr, plafond()); cadre(); film.vu = -1; } defile(); }).observe(plateau);
-new ResizeObserver(() => { mesure(); if (film) { cadre(); film.vu = -1; } defile(); }).observe($('#contenu'));
+$('.appel').addEventListener('focusin', e => { if (!fil.matches && scrollY < hautDevis - 1 && e.target.matches(':focus-visible')) scrollTo({ top: hautDevis, behavior: 'instant' }); });
+const remesure = () => { mesure(); if (film && !fil.matches) { dpr = Math.min(dpr, plafond()); cadre(); film.vu = -1; } defile(); };
+new ResizeObserver(remesure).observe(plateau); new ResizeObserver(remesure).observe($('#contenu'));
 if (matchMedia('(hover: hover)').matches && !calme) addEventListener('pointermove', e => { if (film) { film.souris.x = e.clientX / innerWidth * 2 - 1; film.souris.y = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
-if (document.fonts) document.fonts.ready.then(() => { mesure(); if (film) { cadre(); film.vu = -1; } defile(); });
+if (document.fonts) document.fonts.ready.then(remesure);
 Promise.race([document.fonts ? document.fonts.load('700 40px Anybody') : 0, new Promise(r => setTimeout(r, 900))]).finally(() => requestAnimationFrame(() => document.body.classList.remove('attend')));
 lance();
 
@@ -171,9 +254,9 @@ if (!calme && 'IntersectionObserver' in window) {
   c.addEventListener('input', () => { touche = true; regle(c.value); dit(); }); dit();
   // au doigt ou à la souris, n'importe où sur l'image ; un geste vertical fait défiler la page normalement
   let depart = null; const pose = x => { const r = f.getBoundingClientRect(); touche = true; c.value = borne((x - r.left) / r.width) * 100; regle(c.value); dit(); };
-  f.addEventListener('pointerdown', e => { if (e.button) return; depart = e.clientX; f.classList.add('tire'); f.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse') { pose(e.clientX); e.preventDefault(); c.focus({ preventScroll: true }); } });
-  f.addEventListener('pointermove', e => { if (depart !== null && (e.pointerType === 'mouse' || Math.abs(e.clientX - depart) > 3)) { depart = -99; pose(e.clientX); } });
-  for (const n of ['pointerup', 'pointercancel']) f.addEventListener(n, e => { if (depart !== null && n === 'pointerup') pose(e.clientX); depart = null; f.classList.remove('tire'); });
+  f.addEventListener('pointerdown', e => { if (e.button) return; depart = [e.clientX, e.clientY]; f.classList.add('tire'); f.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse') { pose(e.clientX); e.preventDefault(); c.focus({ preventScroll: true }); } });
+  f.addEventListener('pointermove', e => { if (!depart) return; const [x, y] = depart, dx = Math.abs(e.clientX - x); if (e.pointerType === 'mouse' || dx > 8 && dx > Math.abs(e.clientY - y) * 1.3) { depart = [-99, y]; pose(e.clientX); } });
+  for (const n of ['pointerup', 'pointercancel']) f.addEventListener(n, e => { if (depart && n === 'pointerup') pose(e.clientX); depart = null; f.classList.remove('tire'); });
   // à la première apparition, la peau neuve recouvre l'ancienne, puis la main revient au visiteur
   if (!calme && 'IntersectionObserver' in window) {
     regle(c.value = 94); const o = new IntersectionObserver(([e]) => {
@@ -201,7 +284,7 @@ let etape = 0;
 const surfaceM2 = v => { const m = 20 * Math.pow(500, v / 100), pas = m < 100 ? 10 : m < 1000 ? 50 : m < 3000 ? 100 : 500; return Math.round(m / pas) * pas; };
 const surfaceTexte = () => (+F.surface.value >= 100 ? 'plus de ' : '') + surfaceM2(+F.surface.value).toLocaleString('fr-FR') + '\u00a0m²';
 function surligne() {
-  const v = $$('[name=travaux]:checked', F).map(e => e.dataset.vue); if (film) { film.choix = v.length ? v : null; reveille(); }
+  const v = $$('[name=travaux]:checked', F).map(e => e.dataset.vue); if (film) { film.choix = v.length ? v : null; fil.matches ? eclaire() : reveille(); }
 }
 const litSurface = () => { $('#surface-lue').textContent = surfaceTexte(); F.surface.style.setProperty('--s', F.surface.value + '%'); F.surface.setAttribute('aria-valuetext', surfaceTexte()); };
 const erreur = (champ, oui) => { const e = champ.parentElement.querySelector('.erreur') || champ.closest('fieldset').querySelector('.erreur'); if (e) e.hidden = !oui; if (champ.type !== 'checkbox') { oui ? champ.setAttribute('aria-invalid', 'true') : champ.removeAttribute('aria-invalid'); } return !oui; };
