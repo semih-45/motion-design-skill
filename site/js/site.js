@@ -228,7 +228,7 @@ const valeurs = () => ({ travaux: $$('[name=travaux]:checked', F).map(e => e.val
 const garde = () => memoire.note('besi-devis', JSON.stringify({ etape: Math.min(etape, 2), v: valeurs() }));
 function texte() {
   const v = valeurs();
-  return ['Bonjour, je souhaite un devis gratuit.', '', 'Travaux : ' + v.travaux.join(', '), v.batiment && 'Bâtiment : ' + v.batiment, 'Surface : environ ' + surfaceTexte().replace('\u00a0', ' ').replace(/\u202f/g, ' '), 'Ville : ' + v.ville.trim(), 'Délai : ' + v.delai, v.message.trim() && 'Précisions : ' + v.message.trim(), '', 'Nom : ' + v.nom.trim(), 'Téléphone : ' + v.tel.trim(), v.mel.trim() && 'E-mail : ' + v.mel.trim()].filter(l => l !== false && l !== undefined && l !== '' || l === '').join('\n').replace(/\n{3,}/g, '\n\n');
+  return ['Bonjour, je souhaite un devis gratuit.', '', 'Travaux : ' + v.travaux.join(', '), v.batiment ? 'Bâtiment : ' + v.batiment : null, 'Surface : environ ' + surfaceTexte().replace('\u00a0', ' ').replace(/\u202f/g, ' '), 'Ville : ' + v.ville.trim(), 'Délai : ' + v.delai, v.message.trim() ? 'Précisions : ' + v.message.trim() : null, '', 'Nom : ' + v.nom.trim(), 'Téléphone : ' + v.tel.trim(), v.mel.trim() ? 'E-mail : ' + v.mel.trim() : null].filter(l => l !== null).join('\n');
 }
 function moyens() {
   const t = texte(), e = encodeURIComponent(t), l = [];
