@@ -19,8 +19,13 @@ Dès la première photo, elles remplacent les images de synthèse de la partie �
 
 ## Recevoir les demandes de devis
 
-- **Sans rien installer** : le client remplit le formulaire, puis envoie sa demande déjà rédigée par WhatsApp, SMS ou e-mail. Il suffit d'avoir mis votre numéro ou votre e-mail dans `js/config.js`.
-- **Directement dans votre boîte e-mail** : si votre hébergement accepte PHP, mettez `envoi: "devis.php"` dans `js/config.js`, puis faites un essai.
+Les demandes arrivent directement dans votre boîte e-mail, à l'adresse `email` de `js/config.js`. Vous n'avez rien à consulter sur le site : le message contient tout (coordonnées, travaux, bâtiment, surface, ville, délai, précisions), et « Répondre » écrit au client.
+
+- L'envoi direct demande un hébergement avec PHP (7.4 ou plus récent). C'est le cas des hébergements classiques (OVH, Ionos, Hostinger, o2switch…).
+- Après la mise en ligne, faites un essai depuis votre téléphone. Si rien n'arrive, regardez dans les indésirables.
+- Sans PHP, ou en cas de panne, le client voit un bouton « E-mail » : son message est déjà écrit dans sa messagerie, il n'a plus qu'à l'envoyer.
+
+Quand on ouvre `index.html` par double-clic, rien ne peut partir : le site montre à la place le mail que vous recevrez.
 
 ## Mettre en ligne
 

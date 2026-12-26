@@ -290,13 +290,19 @@ const litSurface = () => { $('#surface-lue').textContent = surfaceTexte(); F.sur
 const erreur = (champ, oui) => { const e = champ.parentElement.querySelector('.erreur') || champ.closest('fieldset').querySelector('.erreur'); if (e) e.hidden = !oui; if (champ.type !== 'checkbox') { oui ? champ.setAttribute('aria-invalid', 'true') : champ.removeAttribute('aria-invalid'); } return !oui; };
 const juste = {
   travaux: () => $$('[name=travaux]:checked', F).length > 0, ville: () => F.ville.value.trim().length > 1, nom: () => F.nom.value.trim().length > 1,
-  tel: () => /^\+?\d{10,15}$/.test(F.tel.value.replace(/[\s.\-()/]/g, '')), mel: () => !F.mel.value.trim() || /^\S+@\S+\.\S{2,}$/.test(F.mel.value.trim())
+  // mêmes règles que devis.php : ce que la page accepte, le serveur doit l'accepter
+  tel: () => /^\+?\d{10,15}$/.test(F.tel.value.replace(/[^\d+]/g, '')),
+  mel: () => /^[\w!#$%&'*+/=?^`{|}~-]+(\.[\w!#$%&'*+/=?^`{|}~-]+)*@([a-z\d]([a-z\d-]*[a-z\d])?\.)+[a-z]{2,}$/i.test(F.mel.value.trim())
 };
 const CONTROLES = [['travaux'], ['ville'], ['nom', 'tel', 'mel']];
 function verifie(k) {
   let premier = null;
   for (const n of CONTROLES[k]) { const c = n === 'travaux' ? $('#t-bardage') : F[n], ok = juste[n](); erreur(c, !ok); if (!ok) premier ||= c; }
-  if (premier) { premier.focus(); F.classList.remove('secoue'); void F.offsetWidth; F.classList.add('secoue'); }
+  if (premier) {   // le champ à corriger et son message doivent se voir, pas rester sous l'en-tête
+    const e = $('.erreur:not([hidden])', etapes[k]); premier.focus({ preventScroll: true });
+    if (premier.getBoundingClientRect().top < 110 || e.getBoundingClientRect().bottom > innerHeight - 80) e.scrollIntoView({ block: 'center', behavior: calme ? 'auto' : 'smooth' });
+    F.classList.remove('secoue'); void F.offsetWidth; F.classList.add('secoue');
+  }
   return !premier;
 }
 function montre(k, sens = 1, silencieux) {
@@ -309,15 +315,18 @@ function montre(k, sens = 1, silencieux) {
 }
 const valeurs = () => ({ travaux: $$('[name=travaux]:checked', F).map(e => e.value), batiment: ($('[name=batiment]:checked', F) || {}).value || '', surface: F.surface.value, ville: F.ville.value, delai: F.delai.value, nom: F.nom.value, tel: F.tel.value, mel: F.mel.value, message: F.message.value });
 const garde = () => memoire.note('besi-devis', JSON.stringify({ etape: Math.min(etape, 2), v: valeurs() }));
+// Un seul texte et un seul objet, que la demande parte toute seule, par la messagerie du client ou par WhatsApp
+const simple = s => s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[\u00a0\u202f]/g, ' ');   // un numéro copié depuis des contacts contient des caractères invisibles
+const objet = () => { const v = valeurs(); return simple(`Devis : ${v.travaux.join(', ')}, ${v.ville.trim()}, ${surfaceTexte()}`); };
 function texte() {
   const v = valeurs();
-  return ['Bonjour, je souhaite un devis gratuit.', '', 'Travaux : ' + v.travaux.join(', '), v.batiment ? 'Bâtiment : ' + v.batiment : null, 'Surface : environ ' + surfaceTexte().replace('\u00a0', ' ').replace(/\u202f/g, ' '), 'Ville : ' + v.ville.trim(), 'Délai : ' + v.delai, v.message.trim() ? 'Précisions : ' + v.message.trim() : null, '', 'Nom : ' + v.nom.trim(), 'Téléphone : ' + v.tel.trim(), v.mel.trim() ? 'E-mail : ' + v.mel.trim() : null].filter(l => l !== null).join('\n');
+  return simple(['Bonjour, je souhaite un devis gratuit.', '', 'Travaux : ' + v.travaux.join(', '), v.batiment ? 'Bâtiment : ' + v.batiment : null, 'Surface : environ ' + surfaceTexte(), 'Ville : ' + v.ville.trim(), 'Délai : ' + v.delai, v.message.trim() ? 'Précisions : ' + v.message.trim() : null, '', 'Nom : ' + v.nom.trim(), 'Téléphone : ' + v.tel.trim(), v.mel.trim() ? 'E-mail : ' + v.mel.trim() : null].filter(l => l !== null).join('\n'));
 }
 function moyens() {
   const t = texte(), e = encodeURIComponent(t), l = [];
+  if (R.email) l.push(['E-mail', `mailto:${R.email}?subject=${encodeURIComponent(objet())}&body=${e}`]);
   if (telReel && R.whatsapp) l.push(['WhatsApp', `https://wa.me/${international}?text=${e}`]);
   if (telReel && R.sms) l.push(['SMS', `sms:+${international}?&body=${e}`]);
-  if (R.email) l.push(['E-mail', `mailto:${R.email}?subject=${encodeURIComponent('Demande de devis')}&body=${e}`]);
   const ecrit = l.length; if (telReel && !ecrit) l.push(['Appeler le ' + R.telephone, 'tel:+' + international]);
   const b = l.map(([n, h], i) => { const a = document.createElement('a'); a.className = 'bouton ' + (i ? 'trait sombre' : 'plein'); a.href = h; a.textContent = n; if (h.startsWith('https')) { a.target = '_blank'; a.rel = 'noopener'; } return a; });
   const c = document.createElement('button'); c.type = 'button'; c.className = 'bouton ' + (l.length ? 'trait sombre' : 'plein'); c.textContent = 'Copier le texte';
@@ -326,18 +335,27 @@ function moyens() {
   return ecrit ? 'Il ne reste qu’à l’envoyer : choisissez comment, le message est déjà rédigé.' : telReel ? `Appelez-nous au ${R.telephone} : vos réponses sont résumées ci-dessous.` : 'Le numéro et l’e-mail de BESI ne sont pas encore renseignés sur ce site : la demande ne peut pas encore partir. Vous pouvez copier le texte.';
 }
 function conclut(titre, mot) { $('h3', fin).textContent = titre; $('p', fin).textContent = mot; montre(3); }
+// aperçu, ou site ouvert par double-clic : rien ne peut partir, on montre le mail que l'entreprise recevra
+function demontre() {
+  const b = document.createElement('b'); b.textContent = `${F.nom.value.trim()} (site BESI)\n${objet()}`;
+  $('#recap').replaceChildren(b, texte()); $('#recap').hidden = false; $('.envois', F).hidden = true; $('.coche', F).style.display = 'none';
+  conclut('Le mail que vous recevrez', 'Ceci est un aperçu\u00a0: rien n’est parti. Sur le site en ligne, le client voit «\u00a0Demande envoyée\u00a0» et ce message arrive dans votre boîte. «\u00a0Répondre\u00a0» lui écrit directement.');
+}
 async function envoie() {
+  if (R.envoi === 'apercu' || R.envoi && location.protocol === 'file:') return demontre();
   if (R.envoi) {
     suite.disabled = true; suite.textContent = 'Envoi en cours…';
+    const stop = new AbortController(), delai = setTimeout(() => stop.abort(), 20000);   // réseau trop faible : on n'attend pas sans fin
     try {
-      const d = new FormData(F); d.set('surface', surfaceTexte()); d.set('travaux', valeurs().travaux.join(', ')); d.set('texte', texte());
-      const r = await fetch(R.envoi, { method: 'POST', body: d, headers: { Accept: 'application/json' } }), j = await r.json();
+      const d = new FormData(F); d.set('objet', objet()); d.set('texte', texte());
+      const r = await fetch(R.envoi, { method: 'POST', body: d, headers: { Accept: 'application/json' }, signal: stop.signal }), j = await r.json();
       if (!r.ok || !j.ok) throw new Error(j.erreur || r.status);
-      const n = F.tel.value.trim(); memoire.note('besi-devis', null);
-      $('#recap').hidden = $('.envois', F).hidden = true; $('.coche', F).style.display = ''; conclut('Demande envoyée', `Merci. Nous vous rappelons au ${n} pour en parler et fixer une visite.`); retour.hidden = true; F.reset(); litSurface(); surligne();
-    } catch (e) { console.warn('Envoi du devis :', e); conclut('L’envoi automatique n’a pas abouti', moyens()); }
-    finally { suite.disabled = false; }
-  } else conclut('Votre demande est prête', moyens());
+      const n = F.tel.value.trim(), m = F.mel.value.trim(); memoire.note('besi-devis', null);
+      $('#recap').hidden = $('.envois', F).hidden = true; $('.coche', F).style.display = ''; conclut('Demande envoyée', `Merci. Nous vous répondons par e-mail à ${m}, ou par téléphone au ${n}.`); retour.hidden = true; F.reset(); litSurface(); surligne(); return;
+    } catch (e) { console.warn('Envoi du devis :', e); }   // pas de PHP ou panne : le client envoie sa demande avec sa messagerie
+    finally { clearTimeout(delai); suite.disabled = false; }
+  }
+  conclut('Votre demande est prête', moyens());
 }
 F.addEventListener('submit', e => { e.preventDefault(); if (etape > 2 || !verifie(etape)) return; if (etape < 2) { montre(etape + 1); garde(); } else envoie(); });
 retour.onclick = () => { montre(etape > 2 ? 0 : etape - 1, -1); garde(); };

@@ -6,7 +6,7 @@ window.BESI = {
 
   // Coordonnées
   telephone: "00 00 00 00 00",   // ← votre numéro, tel qu'il doit s'afficher
-  email: "",                     // ← votre adresse e-mail
+  email: "",                     // ← votre adresse e-mail : elle reçoit les demandes de devis
   adresse: "",                   // ex. "12 rue de l'Industrie, 69000 Lyon"
   zone: "",                      // ex. "Lyon et 100 km autour"
   horaires: "",                  // ex. "Du lundi au vendredi, 8 h – 18 h"
@@ -15,10 +15,11 @@ window.BESI = {
   sms: true,
   whatsapp: true,
 
-  // Envoi automatique des demandes de devis.
-  // Vide : le client envoie sa demande lui-même par WhatsApp, SMS ou e-mail, déjà rédigée.
-  // "devis.php" : la demande part directement par e-mail (hébergement avec PHP, voir LISEZ-MOI).
-  envoi: "",
+  // Demandes de devis
+  // "devis.php" : elles arrivent directement dans votre boîte e-mail (hébergement avec PHP, voir LISEZ-MOI).
+  // "" : le client envoie lui-même sa demande, déjà rédigée, par e-mail, WhatsApp ou SMS.
+  // "apercu" : démonstration, rien ne part ; le site montre le mail que vous recevrez.
+  envoi: "devis.php",
 
   // Ce qui rassure vos clients : à remplir seulement si c'est exact
   assurance: "",                 // ex. "Garantie décennale, assureur, contrat n° …"

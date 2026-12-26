@@ -228,9 +228,9 @@
           <div><label for="nom">Nom ou société</label><input id="nom" name="nom" autocomplete="name" required><p class="erreur" role="alert" hidden>Indiquez votre nom.</p></div>
           <div><label for="tel">Téléphone</label><input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" required><p class="erreur" role="alert" hidden>Indiquez un numéro à 10 chiffres.</p></div>
         </div>
-        <div><label for="mel">E-mail <small>(facultatif)</small></label><input id="mel" name="mel" type="email" autocomplete="email"><p class="erreur" role="alert" hidden>Cette adresse e-mail semble incomplète.</p></div>
-        <div><label for="message">Précisions <small>(facultatif)</small></label><textarea id="message" name="message" rows="3"></textarea></div>
-        <input class="piege" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div><label for="mel">E-mail</label><input id="mel" name="mel" type="email" autocomplete="email" required><p class="erreur" role="alert" hidden>Indiquez une adresse e-mail valide.</p></div>
+        <div><label for="message">Précisions <small>(facultatif)</small></label><textarea id="message" name="message" rows="3" maxlength="3000"></textarea></div>
+        <input class="piege" name="ne_pas_remplir" tabindex="-1" autocomplete="off" aria-hidden="true">
         <p class="rgpd">Ces informations servent uniquement à préparer votre devis.</p>
       </fieldset>
 
@@ -238,8 +238,8 @@
         <svg class="coche" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 33l12 12 25-27"/></svg>
         <h3></h3>
         <p></p>
-        <pre id="recap"></pre>
         <div class="envois"></div>
+        <pre id="recap"></pre>
       </div>
 
       <div class="nav-form">

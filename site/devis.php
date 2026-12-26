@@ -1,6 +1,6 @@
 <?php
 // Reçoit la demande de devis et l'envoie par e-mail à l'adresse indiquée dans js/config.js.
-// Pour l'activer : hébergement avec PHP, puis envoi: "devis.php" dans js/config.js.
+// Il faut un hébergement avec PHP, et envoi: "devis.php" dans js/config.js (c'est le réglage de départ).
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -15,9 +15,13 @@ function ligne(string $nom, int $max = 200): string {
     $v = $_POST[$nom] ?? '';
     return is_string($v) ? mb_substr(trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $v) ?? ''), 0, $max) : '';
 }
+// Texte accentué dans un en-tête : morceaux de 75 caractères au plus, comme le veut la norme des e-mails
+function entete(string $s): string {
+    return implode("\r\n ", array_map(fn($m) => '=?UTF-8?B?' . base64_encode($m) . '?=', mb_str_split($s, 11)));
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') reponse(405, ['ok' => false, 'erreur' => 'Méthode non autorisée']);
-if (ligne('site') !== '') reponse(200, ['ok' => true]);                 // champ piège rempli : un robot
+if (ligne('ne_pas_remplir') !== '') reponse(200, ['ok' => true]);                 // champ piège rempli : un robot
 
 $config = @file_get_contents(__DIR__ . '/js/config.js') ?: '';
 $dest = preg_match('/^\s*email:\s*["\']([^"\']+)["\']/m', $config, $m) ? $m[1] : '';
@@ -28,24 +32,17 @@ $garde = sys_get_temp_dir() . '/besi-' . hash('sha256', ($_SERVER['REMOTE_ADDR']
 $recents = array_filter(explode("\n", (string) @file_get_contents($garde)), fn($t) => (int) $t > time() - 900);
 if (count($recents) >= 5) reponse(429, ['ok' => false, 'erreur' => 'Trop de demandes, réessayez plus tard']);
 
-$nom = ligne('nom'); $tel = ligne('tel', 40); $ville = ligne('ville'); $mel = ligne('mel');
-$travaux = ligne('travaux'); $message = mb_substr(trim(str_replace("\0", '', is_string($_POST['message'] ?? null) ? $_POST['message'] : '')), 0, 4000);
-if ($nom === '' || $ville === '' || $travaux === '' || !preg_match('/^\+?\d{10,15}$/', preg_replace('/[\s.\-()\/]/', '', $tel))) reponse(422, ['ok' => false, 'erreur' => 'Demande incomplète']);
-if ($mel !== '' && !filter_var($mel, FILTER_VALIDATE_EMAIL)) reponse(422, ['ok' => false, 'erreur' => 'Adresse e-mail incorrecte']);
+$nom = ligne('nom', 80); $mel = ligne('mel'); $objet = ligne('objet', 160);
+$texte = is_string($_POST['texte'] ?? null) ? $_POST['texte'] : '';     // le message complet, préparé par la page
+$texte = mb_substr(trim(preg_replace('/[\x00-\x08\x0B-\x1F\x7F]/u', '', str_replace(["\r\n", "\r"], "\n", $texte)) ?? ''), 0, 6000);
+if ($nom === '' || $objet === '' || $texte === '' || !preg_match('/^\+?\d{10,15}$/', preg_replace('/[^\d+]/', '', ligne('tel', 60)))) reponse(422, ['ok' => false, 'erreur' => 'Demande incomplète']);
+if (!filter_var($mel, FILTER_VALIDATE_EMAIL)) reponse(422, ['ok' => false, 'erreur' => 'Adresse e-mail incorrecte']);
 
-$corps = implode("\r\n", array_filter([
-    'Nouvelle demande de devis reçue depuis le site.', ' ',
-    "Nom : $nom", "Téléphone : $tel", $mel !== '' ? "E-mail : $mel" : null, ' ',
-    "Travaux : $travaux", ligne('batiment') !== '' ? 'Bâtiment : ' . ligne('batiment') : null, 'Surface : environ ' . ligne('surface', 60),
-    "Ville : $ville", 'Délai : ' . ligne('delai', 60), $message !== '' ? "\r\nPrécisions :\r\n" . preg_replace('/\r\n|\r|\n/', "\r\n", $message) : null,
-], fn($l) => $l !== null));
-
+// Dans la boîte e-mail : le nom du client comme expéditeur, et « Répondre » lui écrit
 $domaine = preg_replace('/[^a-z0-9.\-]/i', '', preg_replace('/^www\./i', '', $_SERVER['SERVER_NAME'] ?? 'localhost'));
-$entetes = ['From' => "Site BESI <site@$domaine>", 'MIME-Version' => '1.0', 'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64'];
-if ($mel !== '') $entetes['Reply-To'] = $mel;
-$objet = '=?UTF-8?B?' . base64_encode("Devis : $travaux, $ville") . '?=';
+$entetes = ['From' => entete("$nom (site BESI)") . " <site@$domaine>", 'Reply-To' => $mel, 'MIME-Version' => '1.0', 'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64'];
+if (!@mail($dest, entete($objet), chunk_split(base64_encode(str_replace("\n", "\r\n", $texte))), $entetes)) reponse(502, ['ok' => false, 'erreur' => 'Envoi impossible']);
 
-if (!@mail($dest, $objet, chunk_split(base64_encode($corps)), $entetes)) reponse(502, ['ok' => false, 'erreur' => 'Envoi impossible']);
 $recents[] = (string) time();
 @file_put_contents($garde, implode("\n", $recents), LOCK_EX);
 reponse(200, ['ok' => true]);
