@@ -28,7 +28,8 @@ for (const e of $$('[data-champ]')) {
   const s = R.societe || {}, dl = $('#mentions dl');
   const lignes = [['Société', ['BESI', s.forme, s.capital && 'au capital de ' + s.capital].filter(Boolean).join(', ')], ['Adresse', surDeuxLignes(R.adresse)], ['Téléphone', numeros.join(' ou ')], ['E-mail', R.email], ['SIRET', s.siret], ['TVA', s.tva], ['Assurance', R.assurance], ['Responsable de la publication', s.responsable], ['Hébergeur', s.hebergeur]];
   for (const [t, v] of lignes) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = t; dd.textContent = v || 'À compléter'; dd.classList.toggle('vide', !v); dl.append(dt, dd); }
-  $('#ouvre-mentions').onclick = () => $('#mentions').showModal(); $('#ferme-mentions').onclick = () => $('#mentions').close();
+  $('#ouvre-mentions').onclick = () => { $('#mentions').showModal(); $('#titre-mentions').focus(); };   // par le haut, pas sur « Fermer »
+  $('#ferme-mentions').onclick = () => $('#mentions').close();
   $('#mentions').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   if (telReel) { // fiche entreprise pour les moteurs de recherche
     const j = document.createElement('script'), [, rue, code, ville] = /^(.+), (\d{5}) (.+)$/.exec(R.adresse || '') || []; j.type = 'application/ld+json';

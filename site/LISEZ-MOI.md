@@ -4,7 +4,12 @@ Pour voir le site : double-cliquez sur `index.html`.
 
 ## Changer le téléphone, l'e-mail, l'adresse
 
-Ouvrez `js/config.js` avec le Bloc-notes, remplacez le texte entre guillemets, enregistrez. Le numéro change partout d'un coup : en-tête, boutons, devis, pied de page.
+Ouvrez `js/config.js` avec le Bloc-notes, remplacez le texte entre guillemets, enregistrez.
+
+- `telephone` est le numéro principal : en-tête, boutons « Appeler », devis, bas de page, mentions légales.
+- `telephone2` est le second : devis, bas de page, mentions légales. Laissez `""` pour n'en afficher qu'un.
+- `email` s'affiche en bas de page et reçoit les demandes de devis.
+- `adresse` s'écrit « rue, code postal ville » : la ville passe à la ligne.
 
 ## Ajouter des photos de chantiers
 

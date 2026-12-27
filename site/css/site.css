@@ -341,7 +341,7 @@ dialog dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: .
   .actions { max-width: none; flex-wrap: nowrap; gap: .5rem } .actions .bouton { min-height: 2.75rem; padding: .5rem .9rem; font-size: .92rem; white-space: nowrap }
 }
 @media (max-width: 760px) {
-  body { padding-bottom: calc(3.9rem + env(safe-area-inset-bottom, 0px)) }
+  body { padding-bottom: calc(3.9rem - 1px + env(safe-area-inset-bottom, 0px)) }   /* 1 px sous la barre du bas : pas de filet bleu entre les deux */
   #tete { padding: .25rem var(--marge); justify-content: space-between }
   .logo img { width: 4.5rem }
   #tete .petit { display: none }
@@ -362,7 +362,7 @@ dialog dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: .
   .paire { grid-template-columns: 1fr }
   .tuiles span { min-height: 7rem } #vignettes { grid-template-columns: repeat(3, 1fr) }
   .nav-form { flex-wrap: wrap-reverse } #suite { flex: 1 0 auto; white-space: nowrap }
-  footer { grid-template-columns: 1fr; gap: 1.5rem } footer nav a, footer nav button { padding: .56rem 0 } .pied-tel { padding: .45rem 0 } footer [data-champ=email] { padding: .56rem 0; margin-top: 0 }
+  footer { grid-template-columns: 1fr; gap: 1.5rem } footer nav { grid-template-columns: 1fr 1fr } footer nav a, footer nav button { padding: .56rem 0 } .pied-tel { padding: .45rem 0 } footer [data-champ=email] { padding: .56rem 0; margin-top: 0 }
   dialog dl { grid-template-columns: 1fr; gap: 0 } dialog dd { margin-bottom: .7rem }
   #barre { position: fixed; inset: auto 0 0; z-index: 25; display: grid; grid-template-columns: 1fr 1fr; background: #fff; box-shadow: 0 -6px 24px rgb(2 12 34 / .28) }
   #barre a { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: calc(3.9rem + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); text-decoration: none; font-weight: 680; color: #0a3a8a }
