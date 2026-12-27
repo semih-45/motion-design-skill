@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>BESI : bardage, couverture et étanchéité</title>
+<meta name="description" content="BESI pose, rénove et répare le bardage, la couverture et l’étanchéité de vos bâtiments. Devis gratuit.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b3f94">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="BESI : bardage, couverture et étanchéité">
+<meta property="og:description" content="Pose, rénovation et réparation. Devis gratuit.">
+<meta property="og:image" content="img/partage.jpg">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="js/vendor/three.js" as="script">
+<link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.add('js');setTimeout(function(){document.body.classList.remove('attend')},3500)</script>
+</head>
+<body class="attend">
+<a class="evite" href="#contenu">Aller au contenu</a>
+
+<header id="tete">
+  <a class="logo" href="#accueil" aria-label="BESI, retour en haut"><img src="img/logo-besi-court-blanc.svg" alt="BESI" width="112" height="72"></a>
+  <nav id="menu" aria-label="Navigation principale">
+    <a href="#bardage">Bardage</a>
+    <a href="#couverture">Couverture</a>
+    <a href="#etancheite">Étanchéité</a>
+    <a href="#realisations">Réalisations</a>
+  </nav>
+  <a class="tel" data-tel href="#devis"></a>
+  <a class="bouton clair petit" href="#devis">Devis gratuit</a>
+  <button id="burger" type="button" aria-expanded="false" aria-controls="menu"><span class="hors">Menu</span><i></i><i></i></button>
+</header>
+
+<!-- Ordinateur : décor bleu, grands mots et bâtiment 3D restent fixes pendant que les chapitres défilent.
+     Téléphone et tablette : chaque chapitre a sa propre image (.vue), qui défile avec la page. -->
+<div id="plateau" aria-hidden="true">
+  <div class="decor"></div>
+  <div class="mots"><span>BARDAGE</span><span>COUVERTURE</span><span>ÉTANCHÉITÉ</span><span>SERVICE</span></div>
+  <canvas id="toile"></canvas>
+  <img id="secours" data-src="img/nuit-1920.webp" alt="" hidden>
+  <div class="voile"></div>
+  <div class="mots devant"><span>BARDAGE</span><span>COUVERTURE</span><span>ÉTANCHÉITÉ</span><span>SERVICE</span></div>
+</div>
+
+<main id="contenu">
+  <div id="film">
+    <section class="chapitre ouverture" id="accueil">
+      <div class="tient">
+        <div class="vue" data-vue="0" data-secours="img/nuit-1280.webp" aria-hidden="true"></div>
+        <div class="legende">
+          <h1><span class="ligne"><span>Votre bâtiment,</span></span> <span class="ligne"><span>habillé et étanche.</span></span></h1>
+          <p>Bardage, couverture, étanchéité&nbsp;: BESI pose, rénove et répare tout ce qui protège un bâtiment.</p>
+          <div class="actions">
+            <a class="bouton clair" href="#devis">Demander un devis gratuit</a>
+            <a class="bouton trait" data-tel data-icone href="#devis"></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapitre" id="metiers">
+      <div class="tient">
+        <div class="vue" data-vue="1" data-secours="img/apres-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-metiers.webp" alt="" width="1000" height="880" loading="lazy"></div>
+        <div class="legende">
+          <h2>Trois métiers, une&nbsp;seule équipe.</h2>
+          <p>L’eau entre toujours par les raccords&nbsp;: un angle, une rive, un acrotère. Quand la même entreprise s’occupe de la façade et du toit, ces raccords sont pensés dès le départ.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapitre droite" id="bardage">
+      <div class="tient">
+        <div class="vue" data-vue="2" data-secours="img/bardage-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-bardage.webp" alt="" width="1000" height="880" loading="lazy"></div>
+        <div class="legende">
+          <h2>Bardage</h2>
+          <p>La façade qui protège, isole et donne son allure au bâtiment.</p>
+          <ul>
+            <li>Simple peau et double peau</li>
+            <li>Panneaux sandwich isolants</li>
+            <li>Lames et cassettes métalliques</li>
+            <li>Angles, bavettes et habillages</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapitre" id="couverture">
+      <div class="tient">
+        <div class="vue" data-vue="3" data-secours="img/couverture-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-couverture.webp" alt="" width="1000" height="880" loading="lazy"></div>
+        <div class="legende">
+          <h2>Couverture</h2>
+          <p>Un toit qui résiste au vent, laisse passer la lumière et évacue l’eau.</p>
+          <ul>
+            <li>Bac acier nervuré</li>
+            <li>Panneaux de toiture isolants</li>
+            <li>Plaques translucides et lanterneaux</li>
+            <li>Faîtages, rives et chéneaux</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapitre droite long" id="etancheite">
+      <div class="tient">
+        <div class="vue" data-vue="4" data-secours="img/etancheite-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-etancheite.webp" alt="" width="1000" height="880" loading="lazy"></div>
+        <div class="legende">
+          <h2>Étanchéité</h2>
+          <p>Sur un toit plat, l’eau ne pardonne rien. Quatre couches, posées dans le bon ordre&nbsp;:</p>
+          <ul class="couches">
+            <li><i style="--k:#3c4a5a"></i>Membrane soudée, bitume ou PVC</li>
+            <li><i style="--k:#f3e2ae"></i>Isolant thermique</li>
+            <li><i style="--k:#86b2ff"></i>Pare-vapeur</li>
+            <li><i style="--k:#cfd8e2"></i>Bac support en acier</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapitre droite" id="service">
+      <div class="tient">
+        <div class="vue" data-vue="5" data-secours="img/avant-1280.webp" aria-hidden="true"><img class="debut" src="img/scene-service.webp" alt="" width="1000" height="880" loading="lazy"></div>
+        <div class="legende">
+          <h2>Service industriel</h2>
+          <p>Une fuite, une lame abîmée, une toiture qui vieillit&nbsp;: nous réparons sans tout refaire.</p>
+          <ul>
+            <li>Recherche et réparation de fuites</li>
+            <li>Remplacement de tôles et de panneaux</li>
+            <li>Entretien des toitures et des chéneaux</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section id="methode">
+    <div class="nuit">
+      <h2>Du travail sérieux, du&nbsp;premier relevé à la dernière&nbsp;vis.</h2>
+      <img src="img/nuit-1920.webp" srcset="img/nuit-1280.webp 1280w, img/nuit-1920.webp 1920w, img/nuit-2560.webp 2560w, img/nuit-3840.webp 3840w" sizes="(max-width:760px) 160vw, 100vw" alt="Bâtiment industriel éclairé à la tombée de la nuit, façade sombre et enseigne BESI" width="1920" height="1080" loading="lazy">
+    </div>
+    <ol class="facade">
+      <li><h3>Visite</h3><p>Nous venons sur place, prenons les mesures et repérons les points faibles.</p></li>
+      <li><h3>Devis</h3><p>Vous recevez un devis gratuit, détaillé poste par poste.</p></li>
+      <li><h3>Pose</h3><p>Accès sécurisés, matériaux protégés, chantier rangé chaque soir.</p></li>
+      <li><h3>Réception</h3><p>Nous faisons le tour du chantier avec vous avant de partir.</p></li>
+    </ol>
+  </section>
+
+  <section id="avant-apres">
+    <div class="intitule">
+      <h2>Même bâtiment, nouvelle&nbsp;peau.</h2>
+      <p>Faites glisser pour comparer l’avant et l’après.</p>
+    </div>
+    <figure class="compare" style="--x:50%">
+      <img class="apres" src="img/apres-1920.webp" srcset="img/apres-1280.webp 1280w, img/apres-1920.webp 1920w, img/apres-2560.webp 2560w, img/apres-3840.webp 3840w" sizes="(max-width:760px) 160vw, 100vw" alt="Après rénovation : façades argent et toiture neuve" width="1920" height="1080" loading="lazy">
+      <div class="cache"><img class="avant" src="img/avant-1920.webp" srcset="img/avant-1280.webp 1280w, img/avant-1920.webp 1920w, img/avant-2560.webp 2560w, img/avant-3840.webp 3840w" sizes="(max-width:760px) 160vw, 100vw" alt="Avant rénovation : bardage et toiture rouillés" width="1920" height="1080" loading="lazy"></div>
+      <b class="etq gauche">Avant</b><b class="etq cote-droit">Après</b>
+      <span class="poignee" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span>
+      <input type="range" id="curseur" min="0" max="100" step="any" value="50" aria-label="Comparer avant et après">
+    </figure>
+    <p class="note">Image de synthèse.</p>
+  </section>
+
+  <section id="realisations">
+    <div class="intitule">
+      <h2>Réalisations</h2>
+      <div class="fleches">
+        <button type="button" data-pas="-1" aria-label="Photo précédente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" data-pas="1" aria-label="Photo suivante"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <div class="galerie" id="galerie" tabindex="0" role="region" aria-label="Photos de réalisations">
+      <figure><img src="img/bardage-1280.webp" srcset="img/bardage-1280.webp 1280w, img/bardage-2560.webp 2560w" sizes="(max-width:760px) 86vw, 62rem" alt="Angle de façade : bardage nervuré sombre et lames argent" width="1920" height="1080" loading="lazy"><figcaption>Bardage nervuré et lames à joint creux</figcaption></figure>
+      <figure><img src="img/etancheite-1280.webp" srcset="img/etancheite-1280.webp 1280w, img/etancheite-2560.webp 2560w" sizes="(max-width:760px) 86vw, 62rem" alt="Toiture-terrasse après la pluie : membrane soudée et lanterneaux" width="1920" height="1080" loading="lazy"><figcaption>Toiture-terrasse étanche, lanterneaux</figcaption></figure>
+      <figure><img src="img/couverture-1280.webp" srcset="img/couverture-1280.webp 1280w, img/couverture-2560.webp 2560w" sizes="(max-width:760px) 86vw, 62rem" alt="Couverture en bac acier avec bandes translucides" width="1920" height="1080" loading="lazy"><figcaption>Couverture en bac acier, bandes translucides</figcaption></figure>
+    </div>
+    <p class="note" id="note-photos">Images de synthèse, en attendant les photos de nos chantiers.</p>
+  </section>
+
+  <section id="devis">
+    <div class="appel">
+      <h2>Votre devis gratuit</h2>
+      <p>Décrivez votre projet en une minute, ou appelez-nous directement.</p>
+      <a class="grand-tel" data-tel href="#formulaire"></a>
+      <p class="zone" data-champ="zone"></p>
+      <p class="zone" data-champ="horaires"></p>
+      <div class="vue" data-vue="6" data-secours="img/nuit-1280.webp" aria-hidden="true"></div>
+    </div>
+
+    <form id="formulaire" novalidate>
+      <ol class="rail" aria-label="Étapes"><li class="fait">Travaux</li><li>Bâtiment</li><li>Coordonnées</li></ol>
+
+      <fieldset data-etape>
+        <legend>De quoi <span class="lie">avez-vous</span> besoin&nbsp;?</legend>
+        <div class="tuiles">
+          <label><input type="checkbox" name="travaux" id="t-bardage" value="Bardage" data-vue="bard"><span><svg viewBox="0 0 48 48"><path d="M8 14l32-6v32H8zM16 12.500V40M24 11v29M32 9.500V40"/></svg>Bardage</span></label>
+          <label><input type="checkbox" name="travaux" id="t-couverture" value="Couverture" data-vue="couv"><span><svg viewBox="0 0 48 48"><path d="M4 28L24 12l20 16M12 24v16h24V24M17 18.500l9 9.500M22 14.500l12 13.500"/></svg>Couverture</span></label>
+          <label><input type="checkbox" name="travaux" id="t-etancheite" value="Étanchéité" data-vue="etan"><span><svg viewBox="0 0 48 48"><path d="M24 6c5 6.500 7.500 10 7.500 13.500a7.500 7.500 0 01-15 0C16.500 16 19 12.500 24 6zM6 33h36M6 40h36"/></svg>Étanchéité</span></label>
+          <label><input type="checkbox" name="travaux" id="t-fuite" value="Fuite ou réparation" data-vue="serv"><span><svg viewBox="0 0 48 48"><path d="M30.500 8.500a10 10 0 00-9.800 12.900L8 34.100 13.900 40l12.700-12.700A10 10 0 0039 14.500l-6 6-5.500-1.500L26 13.500z"/></svg>Fuite ou réparation</span></label>
+        </div>
+        <p class="erreur" role="alert" hidden>Choisissez au moins un type de travaux.</p>
+      </fieldset>
+
+      <fieldset data-etape hidden>
+        <legend>Parlez-nous du bâtiment</legend>
+        <div class="choix" role="group" aria-label="Type de bâtiment">
+          <label><input type="radio" name="batiment" id="b-1" value="Industrie ou entrepôt"><span>Industrie, entrepôt</span></label>
+          <label><input type="radio" name="batiment" id="b-2" value="Commerce ou bureaux"><span>Commerce, bureaux</span></label>
+          <label><input type="radio" name="batiment" id="b-3" value="Bâtiment agricole"><span>Agricole</span></label>
+          <label><input type="radio" name="batiment" id="b-4" value="Copropriété ou logement"><span>Copropriété, logement</span></label>
+          <label><input type="radio" name="batiment" id="b-5" value="Autre"><span>Autre</span></label>
+        </div>
+        <div class="surface">
+          <label for="surface">Surface à traiter, environ</label>
+          <output id="surface-lue" for="surface">200&nbsp;m²</output>
+          <input type="range" id="surface" name="surface" min="0" max="100" value="38">
+        </div>
+        <div class="paire">
+          <div><label for="ville">Ville du chantier</label><input id="ville" name="ville" autocomplete="address-level2" required><p class="erreur" role="alert" hidden>Indiquez la ville du chantier.</p></div>
+          <div><label for="delai">Quand&nbsp;?</label><select id="delai" name="delai"><option>Dès que possible</option><option>Dans les 3 mois</option><option>Cette année</option><option>Je me renseigne</option></select></div>
+        </div>
+        <div class="photos">
+          <label for="photos">Photos du bâtiment <small>(facultatif)</small></label>
+          <output id="nb-photos" for="photos"></output>
+          <div id="vignettes">
+            <label class="ajout"><input type="file" id="photos" accept="image/*" multiple title=""><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 15h9l4-6h12l4 6h9v25H5zM24 19a8 8 0 100 16 8 8 0 000-16z"/></svg><span>Ajouter <span>des photos</span></span></label>
+          </div>
+          <p class="erreur" role="alert" hidden></p>
+        </div>
+      </fieldset>
+
+      <fieldset data-etape hidden>
+        <legend>Où vous joindre&nbsp;?</legend>
+        <div class="paire">
+          <div><label for="nom">Nom ou société</label><input id="nom" name="nom" autocomplete="name" required><p class="erreur" role="alert" hidden>Indiquez votre nom.</p></div>
+          <div><label for="tel">Téléphone</label><input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" required><p class="erreur" role="alert" hidden>Indiquez un numéro à 10 chiffres.</p></div>
+        </div>
+        <div><label for="mel">E-mail</label><input id="mel" name="mel" type="email" autocomplete="email" required><p class="erreur" role="alert" hidden>Indiquez une adresse e-mail valide.</p></div>
+        <div><label for="message">Précisions <small>(facultatif)</small></label><textarea id="message" name="message" rows="3" maxlength="3000"></textarea></div>
+        <input class="piege" name="ne_pas_remplir" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="rgpd">Ces informations servent uniquement à préparer votre devis.</p>
+      </fieldset>
+
+      <div class="fin" data-fin hidden tabindex="-1">
+        <svg class="coche" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 33l12 12 25-27"/></svg>
+        <h3></h3>
+        <p></p>
+        <div class="envois"></div>
+        <pre id="recap"></pre>
+      </div>
+
+      <div class="nav-form">
+        <button type="button" class="bouton trait sombre" id="retour" hidden>Retour</button>
+        <button type="submit" class="bouton plein" id="suite">Continuer</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <img src="img/logo-besi.svg" alt="BESI – Bardage, étanchéité, service industriel" width="300" height="219">
+  <div>
+    <a class="pied-tel" data-tel href="#devis"></a>
+    <a data-champ="email" href="#devis"></a>
+    <p data-champ="adresse"></p>
+    <p data-champ="assurance"></p>
+    <p data-champ="qualifications"></p>
+  </div>
+  <nav aria-label="Pied de page">
+    <a href="#bardage">Bardage</a><a href="#couverture">Couverture</a><a href="#etancheite">Étanchéité</a><a href="#service">Service industriel</a><a href="#devis">Devis gratuit</a>
+    <button type="button" id="ouvre-mentions">Mentions légales</button>
+  </nav>
+</footer>
+
+<div id="barre">
+  <a data-tel data-icone="Appeler" href="#devis"></a>
+  <a href="#devis">Devis gratuit</a>
+</div>
+
+<dialog id="mentions" aria-labelledby="titre-mentions">
+  <h2 id="titre-mentions">Mentions légales</h2>
+  <dl></dl>
+  <h3>Vos données</h3>
+  <p>Les informations et les photos envoyées avec la demande de devis servent uniquement à vous recontacter et à préparer ce devis. Elles ne sont ni vendues ni cédées. Vous pouvez demander à les consulter, les corriger ou les supprimer en nous contactant.</p>
+  <p>Ce site n’utilise aucun cookie publicitaire ni outil de suivi.</p>
+  <button type="button" class="bouton plein" id="ferme-mentions">Fermer</button>
+</dialog>
+
+<script src="js/config.js"></script>
+<script src="js/site.js" onerror="document.documentElement.classList.remove('js')"></script>
+</body>
+</html>
