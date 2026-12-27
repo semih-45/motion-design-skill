@@ -11,27 +11,28 @@ const surGithub = /\.github\.io$/.test(location.hostname);   // lien de démonst
 if (surGithub) { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m); }
 
 /* ------------------------------------------------------------------ coordonnées, reprises de config.js */
-const chiffres = (R.telephone || '').replace(/[^\d+]/g, ''), telReel = chiffres.length > 7 && !/^\+?0+$/.test(chiffres);
-const international = chiffres.startsWith('+') ? chiffres.slice(1) : chiffres.startsWith('00') ? chiffres.slice(2) : '33' + chiffres.slice(1);
+const pourAppeler = n => { const c = (n || '').replace(/[^\d+]/g, ''); return c.length < 8 || /^\+?0+$/.test(c) ? '' : c.startsWith('+') ? c.slice(1) : c.startsWith('00') ? c.slice(2) : '33' + c.slice(1); };   // « 06 12… » devient « 33612… » ; vide si le numéro n'est pas renseigné
+const international = pourAppeler(R.telephone), telReel = !!international, numeros = [R.telephone, R.telephone2].filter(pourAppeler);
 const COMBINE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.500 1.800a12 12 0 005.700 5.700L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/></svg>';
 for (const a of $$('[data-tel]')) {
-  if (telReel) a.href = 'tel:+' + international;
-  const texte = a.dataset.icone || R.telephone || 'Nous écrire';
+  const second = a.dataset.tel === '2', n = second ? R.telephone2 : R.telephone, i = pourAppeler(n); if (i) a.href = 'tel:+' + i; else if (second) { a.remove(); continue; }
+  const texte = a.dataset.icone || n || 'Nous écrire';
   if (a.dataset.icone !== undefined) { a.innerHTML = COMBINE; a.append(texte); a.setAttribute('aria-label', 'Appeler BESI au ' + R.telephone); } else a.textContent = texte;
 }
+const surDeuxLignes = a => (a || '').replace(/, (?=\d{5} )/, '\n');   // adresse : la rue, puis la ville
 for (const e of $$('[data-champ]')) {
   const v = R[e.dataset.champ]; e.hidden = !v; if (!v) continue;
-  e.textContent = v; if (e.dataset.champ === 'email') e.href = 'mailto:' + v;
+  e.textContent = e.dataset.champ === 'adresse' ? surDeuxLignes(v) : v; if (e.dataset.champ === 'email') e.href = 'mailto:' + v;
 }
 {
   const s = R.societe || {}, dl = $('#mentions dl');
-  const lignes = [['Société', ['BESI', s.forme, s.capital && 'au capital de ' + s.capital].filter(Boolean).join(', ')], ['Adresse', R.adresse], ['Téléphone', telReel && R.telephone], ['E-mail', R.email], ['SIRET', s.siret], ['TVA', s.tva], ['Assurance', R.assurance], ['Responsable de la publication', s.responsable], ['Hébergeur', s.hebergeur]];
+  const lignes = [['Société', ['BESI', s.forme, s.capital && 'au capital de ' + s.capital].filter(Boolean).join(', ')], ['Adresse', surDeuxLignes(R.adresse)], ['Téléphone', numeros.join(' ou ')], ['E-mail', R.email], ['SIRET', s.siret], ['TVA', s.tva], ['Assurance', R.assurance], ['Responsable de la publication', s.responsable], ['Hébergeur', s.hebergeur]];
   for (const [t, v] of lignes) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = t; dd.textContent = v || 'À compléter'; dd.classList.toggle('vide', !v); dl.append(dt, dd); }
   $('#ouvre-mentions').onclick = () => $('#mentions').showModal(); $('#ferme-mentions').onclick = () => $('#mentions').close();
   $('#mentions').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   if (telReel) { // fiche entreprise pour les moteurs de recherche
-    const j = document.createElement('script'); j.type = 'application/ld+json';
-    j.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'RoofingContractor', name: 'BESI', telephone: '+' + international, email: R.email || undefined, address: R.adresse || undefined, areaServed: R.zone || undefined, openingHours: undefined, description: $('meta[name=description]').content });
+    const j = document.createElement('script'), [, rue, code, ville] = /^(.+), (\d{5}) (.+)$/.exec(R.adresse || '') || []; j.type = 'application/ld+json';
+    j.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'RoofingContractor', name: 'BESI', telephone: numeros.map(n => '+' + pourAppeler(n)), email: R.email || undefined, address: rue ? { '@type': 'PostalAddress', streetAddress: rue, postalCode: code, addressLocality: ville, addressCountry: 'FR' } : R.adresse || undefined, areaServed: R.zone || undefined, openingHours: undefined, description: $('meta[name=description]').content });
     document.head.append(j);
   }
 }
@@ -519,7 +520,7 @@ function demontre() {
   const b = document.createElement('b'); b.textContent = `${F.nom.value.trim()} (site BESI)\n${objet()}`;
   const j = document.createElement('span'); j.className = 'jointes'; j.append(...photos.map(p => { const c = document.createElement('canvas'); c.width = c.height = 264; c.getContext('2d').drawImage(p.toile, 0, 0); return c; }));
   $('#recap').replaceChildren(b, texte('jointes'), ...photos.length ? [j] : []); $('#recap').hidden = false; $('.envois', F).hidden = true; $('.coche', F).style.display = 'none';
-  conclut('Le mail que vous recevrez', 'Ceci est un aperçu\u00a0: rien n’est parti. Sur le site en ligne, le client voit «\u00a0Demande envoyée\u00a0» et ce message arrive dans votre boîte. «\u00a0Répondre\u00a0» lui écrit directement.');
+  conclut('Le mail que vous recevrez', 'Ceci est un aperçu\u00a0: rien n’est parti. Sur le site en ligne, le client voit «\u00a0Demande envoyée\u00a0» et ce message arrive aussitôt ' + (R.email ? 'à ' + R.email : 'dans votre boîte') + '. «\u00a0Répondre\u00a0» écrit directement au client.');
 }
 // envoi avec avancement ; quand plus rien ne passe (réseau trop faible), on n'attend pas sans fin
 const poste = (d, patience, avance) => new Promise((oui, non) => {

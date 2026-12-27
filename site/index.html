@@ -195,6 +195,7 @@
       <h2>Votre devis gratuit</h2>
       <p>Décrivez votre projet en une minute, ou appelez-nous directement.</p>
       <a class="grand-tel" data-tel href="#formulaire"></a>
+      <a class="grand-tel" data-tel="2" href="#formulaire"></a>
       <p class="zone" data-champ="zone"></p>
       <p class="zone" data-champ="horaires"></p>
       <div class="vue" data-vue="6" data-secours="img/nuit-1280.webp" aria-hidden="true"></div>
@@ -272,13 +273,14 @@
 
 <footer>
   <img src="img/logo-besi.svg" alt="BESI – Bardage, étanchéité, service industriel" width="300" height="219">
-  <div>
+  <address>
     <a class="pied-tel" data-tel href="#devis"></a>
+    <a class="pied-tel" data-tel="2" href="#devis"></a>
     <a data-champ="email" href="#devis"></a>
     <p data-champ="adresse"></p>
     <p data-champ="assurance"></p>
     <p data-champ="qualifications"></p>
-  </div>
+  </address>
   <nav aria-label="Pied de page">
     <a href="#bardage">Bardage</a><a href="#couverture">Couverture</a><a href="#etancheite">Étanchéité</a><a href="#service">Service industriel</a><a href="#devis">Devis gratuit</a>
     <button type="button" id="ouvre-mentions">Mentions légales</button>
@@ -291,7 +293,7 @@
 </div>
 
 <dialog id="mentions" aria-labelledby="titre-mentions">
-  <h2 id="titre-mentions">Mentions légales</h2>
+  <h2 id="titre-mentions" tabindex="-1" autofocus>Mentions légales</h2>
   <dl></dl>
   <h3>Vos données</h3>
   <p>Les informations et les photos envoyées avec la demande de devis servent uniquement à vous recontacter et à préparer ce devis. Elles ne sont ni vendues ni cédées. Vous pouvez demander à les consulter, les corriger ou les supprimer en nous contactant.</p>

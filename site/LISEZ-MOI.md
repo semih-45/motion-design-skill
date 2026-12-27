@@ -24,7 +24,7 @@ Les demandes arrivent directement dans votre boîte e-mail, à l'adresse `email`
 Le client peut joindre jusqu'à 6 photos. Elles sont réduites sur son appareil, sans le lieu de la prise de vue, et arrivent en pièces jointes du même message (moins de 7 Mo en tout).
 
 - L'envoi direct demande un hébergement avec PHP (7.4 ou plus récent). C'est le cas des hébergements classiques (OVH, Ionos, Hostinger, o2switch…).
-- Après la mise en ligne, faites un essai depuis votre téléphone. Si rien n'arrive, regardez dans les indésirables.
+- Après la mise en ligne, faites un essai depuis votre téléphone. Si rien n'arrive, regardez dans les indésirables (« Spam » dans Gmail) et choisissez « Non-spam » : les demandes suivantes arriveront dans la boîte de réception.
 - Si les photos ne passent pas (réseau trop faible, limite de l'hébergeur), la demande arrive quand même, et le message vous dit combien de photos demander.
 - Sans PHP, ou en cas de panne, le client voit un bouton « E-mail » : son message est déjà écrit dans sa messagerie, il n'a plus qu'à l'envoyer.
 

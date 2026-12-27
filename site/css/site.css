@@ -273,7 +273,8 @@ select { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns
 /* ------------------------------------------------------------ pied de page */
 footer { position: relative; z-index: 1; background: #fff; color: var(--encre); display: grid; grid-template-columns: auto 1fr auto; gap: 2rem 6vw; align-items: center; padding: clamp(2.6rem, 5vw, 6rem) var(--marge) }
 footer img { width: clamp(11rem, 16vw, 20rem) }
-footer div { display: grid; gap: .45rem; justify-items: start }
+footer address { display: grid; gap: .45rem; justify-items: start; font-style: normal; white-space: pre-line }
+footer [data-champ=email] { margin-top: .5rem; font-weight: 600; text-underline-offset: 3px }
 .pied-tel { font: 700 1.6rem/1.2 var(--titre); font-variant-numeric: tabular-nums; color: #0a3a8a; text-decoration: none }
 footer nav { display: grid; gap: .1rem }
 footer nav a, footer nav button { padding: .35rem 0; text-decoration: none; background: none; border: 0; text-align: left; cursor: pointer }
@@ -282,8 +283,8 @@ footer nav a:hover, footer nav button:hover { text-decoration: underline; text-u
 
 dialog { width: min(42rem, 92vw); max-height: 86vh; overflow: auto; border: 0; border-radius: 4px; padding: clamp(1.3rem, 3vw, 2.6rem); color: var(--encre) }
 dialog::backdrop { background: rgb(4 29 77 / .78) }
-dialog h2 { font-size: 1.8rem; color: #0a3a8a; margin-bottom: 1.2rem } dialog h3 { font-size: 1.15rem; margin: 1.4rem 0 .5rem } dialog p { margin-bottom: .8rem }
-dialog dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: .45rem 1.2rem } dialog dt { color: #52627f } dialog dd { margin: 0; font-weight: 560; overflow-wrap: anywhere } dialog .vide { color: #b01e1e; font-weight: 400 }
+dialog h2 { font-size: 1.8rem; color: #0a3a8a; margin-bottom: 1.2rem; outline: none } dialog h3 { font-size: 1.15rem; margin: 1.4rem 0 .5rem } dialog p { margin-bottom: .8rem }
+dialog dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: .45rem 1.2rem } dialog dt { color: #52627f } dialog dd { margin: 0; font-weight: 560; overflow-wrap: anywhere; white-space: pre-line } dialog .vide { color: #b01e1e; font-weight: 400 }
 
 /* ------------------------------------------------------------ apparitions : un panneau qui coulisse, jamais de contenu caché */
 .js .volet { clip-path: inset(0 0 14% 0); transform: translateY(3rem); transition: clip-path var(--ample) var(--pli), transform var(--ample) var(--pli); transition-delay: calc(var(--i, 0) * 80ms) }
@@ -361,7 +362,8 @@ dialog dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: .
   .paire { grid-template-columns: 1fr }
   .tuiles span { min-height: 7rem } #vignettes { grid-template-columns: repeat(3, 1fr) }
   .nav-form { flex-wrap: wrap-reverse } #suite { flex: 1 0 auto; white-space: nowrap }
-  footer { grid-template-columns: 1fr; gap: 1.5rem } footer nav a, footer nav button { padding: .56rem 0 } .pied-tel { padding: .45rem 0 }
+  footer { grid-template-columns: 1fr; gap: 1.5rem } footer nav a, footer nav button { padding: .56rem 0 } .pied-tel { padding: .45rem 0 } footer [data-champ=email] { padding: .56rem 0; margin-top: 0 }
+  dialog dl { grid-template-columns: 1fr; gap: 0 } dialog dd { margin-bottom: .7rem }
   #barre { position: fixed; inset: auto 0 0; z-index: 25; display: grid; grid-template-columns: 1fr 1fr; background: #fff; box-shadow: 0 -6px 24px rgb(2 12 34 / .28) }
   #barre a { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: calc(3.9rem + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); text-decoration: none; font-weight: 680; color: #0a3a8a }
   #barre a + a { background: var(--vif); color: #fff }

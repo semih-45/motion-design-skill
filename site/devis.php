@@ -49,7 +49,7 @@ if (count($photos) !== (int) ligne('nb_photos')) reponse(422, ['ok' => false, 'e
 
 // Dans la boîte e-mail : le nom du client comme expéditeur, et « Répondre » lui écrit
 $domaine = preg_replace('/[^a-z0-9.\-]/i', '', preg_replace('/^www\./i', '', $_SERVER['SERVER_NAME'] ?? 'localhost'));
-$entetes = ['From' => entete("$nom (site BESI)") . " <site@$domaine>", 'Reply-To' => $mel, 'MIME-Version' => '1.0', 'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64'];
+$entetes = ['From' => entete("$nom (site BESI)") . " <site@$domaine>", 'Reply-To' => $mel, 'Date' => date(DATE_RFC2822), 'Message-ID' => '<' . bin2hex(random_bytes(16)) . "@$domaine>", 'MIME-Version' => '1.0', 'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64'];
 $corps = chunk_split(base64_encode(str_replace("\n", "\r\n", $texte)));
 if ($photos) {   // le texte, puis une pièce jointe par photo
     $bord = 'besi-' . bin2hex(random_bytes(12));

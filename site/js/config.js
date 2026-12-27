@@ -5,9 +5,10 @@
 window.BESI = {
 
   // Coordonnées
-  telephone: "00 00 00 00 00",   // ← votre numéro, tel qu'il doit s'afficher
-  email: "",                     // ← votre adresse e-mail : elle reçoit les demandes de devis
-  adresse: "",                   // ex. "12 rue de l'Industrie, 69000 Lyon"
+  telephone: "06 69 74 94 56",   // le numéro principal : en-tête, boutons « Appeler », devis, bas de page
+  telephone2: "06 58 08 13 17",  // le second numéro : devis et bas de page
+  email: "besi.travaux@gmail.com",   // elle reçoit les demandes de devis, et s'affiche en bas de page
+  adresse: "703 rue des Bruyères, 45590 Saint-Cyr-en-Val",
   zone: "",                      // ex. "Lyon et 100 km autour"
   horaires: "",                  // ex. "Du lundi au vendredi, 8 h – 18 h"
 
