@@ -20,4 +20,6 @@ def agrandir(x,W,H,mix=1.,p='realesr-general-x4v3'):
     s=x4(q.astype(np.float32),p); s=cv2.resize(s,(W,H),interpolation=cv2.INTER_AREA) if s.shape[0]!=H else s
     # lumières vives : l'agrandissement classique garde leur vraie couleur
     m=cv2.resize(cv2.dilate(q.max(2),np.ones((3,3),np.uint8)),(W,H),interpolation=cv2.INTER_LINEAR); k=np.clip((m-.86)/.08,0,1); k=(mix*(1-k*k*(3-2*k)))[...,None]
+    # jamais plus clair ni plus coloré que les points voisins de l'image 3D : aucune teinte inventée
+    n=np.ones((3,3),np.uint8); lo,hi=[cv2.resize(g(q,n),(W,H),interpolation=cv2.INTER_LINEAR) for g in (cv2.erode,cv2.dilate)]; s=np.clip(s,lo,hi)
     y=np.clip(b+(s-b)*k,0,.9964)**2.2; return (y/(1-y)).astype(np.float32)

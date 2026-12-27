@@ -136,9 +136,13 @@ def grade(x,f,ex=1.55,sat=1.10,vig=.30,grain=.006,bl=.17,up=1.0):
     if up>1.05:                                      # netteté : compense l'agrandissement du rendu 3D
         y=y.astype(np.float32); q=y@np.array([.3,.59,.11],np.float32); dl=q-cv2.GaussianBlur(q,(0,0),.62*up); y=np.clip(y+np.clip(dl*min(.95,.30+.22*up),-.09,.09)[...,None],0,1)
     n=np.random.default_rng(f).normal(0,grain,(H//2+1,W//2+1)).astype(np.float32); y=y+cv2.resize(n,(W,H))[...,None]*(1.1-y); return (np.clip(y,0,1)*255+.5).astype(np.uint8)
+def net_z(Z):
+    """profondeur nettoyée : sur les bords flous (mouvement), Blender la rend en pointillés ; on n'y garde que la valeur dominante"""
+    q=np.minimum(Z,1e5).astype(np.float32); m3=cv2.medianBlur(q,3); b=(np.abs(q-m3)>.08*m3).astype(np.float32); k=cv2.blur(b,(7,7))>.12
+    return np.where(k,cv2.medianBlur(m3,5),q)
 SRMIX=float(__import__('os').environ.get('SRMIX','0.8'))
 def frame(shot,f,path,W,H,**kw):
-    d=exr.read(path); g=lambda s:next((v for k,v in d.items() if k.endswith(s)),None); rgb=g('Combined'); rgb=rgb[...,:3]; Z=next(v for k,v in d.items() if 'Depth' in k); Z=Z if Z.ndim==2 else Z[...,0]
+    d=exr.read(path); g=lambda s:next((v for k,v in d.items() if k.endswith(s)),None); rgb=g('Combined'); rgb=rgb[...,:3]; Z=next(v for k,v in d.items() if 'Depth' in k); Z=net_z(Z if Z.ndim==2 else Z[...,0])
     cam=Cam(choreo.at(shot.C,f/30/B),W,H)
     if hasattr(shot,'pre'): rgb=shot.pre(f,rgb,Z,cam)
     x=shot.fog(f,rgb,Z,cam) if hasattr(shot,'fog') else fog(rgb,Z,cam)

@@ -8,8 +8,13 @@ def el(b):
     u=np.clip((b-54.0)/2.0,0,1); return float(-12+41.0*(1-(1-u)**2.4)+(1.1*np.exp(-(b-56)*3.2)*np.sin((b-56)*9) if b>56 else 0))
 def K(b): return float(.30+.52*ease((b-54.0)/1.9))
 def center(b,c): return np.asarray(c)+DIR*DL+np.array([0,0,DL*np.tan(np.radians(el(b)))])
-POS=[CE+DIR*3.72-RIG*.98,CE+DIR*3.72+RIG*.98,CE+DIR*3.55]            # gauche, droite, centre
-LAND=[55.0,55.5,56.0]
+POS=[CE+DIR*2.50-RIG*.67,CE+DIR*2.50+RIG*.67,CE+DIR*2.40]            # gauche, droite, centre
+LAND=[55.0,55.5,56.0]; TRIO=['spicy','montagnard','mac10']; LAR=[.46,.46,.46]      # les burgers officiels et leur largeur (m)
+def saut(i,b):
+    """hauteur au-dessus du sol : chute puis petits sauts sur les temps (comme avant)"""
+    u=b-LAND[i]; v=max(0,-u)/.30; dz=2.6*min(1,v)**2 if u<0 else 0.; hop=0.
+    for tb in (57,58,59): w=(b-tb)/.34; hop+=.10*4*w*(1-w)*(0<w<1)
+    return dz+hop*(1. if i==2 else .6)
 def show():
     b=lambda x:x*B; L=[]
     for i,(p,t) in enumerate(zip(POS,LAND)): L.append(fxE.Puff(b(t)+.004,(p[0],p[1]+.1,.83),.42,170 if i<2 else 260,3.2,seed=601+i,pow=.8))

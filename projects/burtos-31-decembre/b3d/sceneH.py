@@ -43,11 +43,8 @@ for e in LT: e.parent=BA; [link(q) for q in e.children]
 # ---- titres, burger
 Q1=glyph('UNE QUESTION ?',1,.32,neon=.016); N1=glyph('NOTRE NOUVEAU',1,.30,mat='t_blanc',neon=0,bev=.03); N2=glyph('SITE WEB',1,.34,neon=.016)
 for t_,w_,mx in ((Q1,7.3,2.4),(N1,6.2,1.7),(N2,6.4,2.4)): t_['q']=min(mx,w_/t_['w'])
-BG=product('burtos',emi=.24); BGC=bpy.data.collections.new('bg'); s.collection.children.link(BGC); [BGC.objects.link(q) for q in BG.children]
 c1=(0,122,7); K=[light('AREA',(-8,109,13),2100,(1,.90,.78),name='key',size=3.6,target=c1),light('AREA',(9.5,126,10),2600,(.62,.24,1),name='rim1',size=3.,target=c1),light('AREA',(-9.5,127,6),2300,(1,.44,.10),name='rim2',size=3.,target=c1),light('AREA',(6,108,3),700,(1,.80,.62),name='fill',size=4.,target=c1)]
 for l_ in K: l_.light_linking.receiver_collection=TEL
-c2=(0,117.8,7.2); K2=[light('AREA',(-5,109,12),1100,(1,.90,.78),name='bk',size=2.6,target=c2),light('AREA',(6,120,10),1500,(.45,.40,1),name='br',size=2.4,target=c2),light('AREA',(-6,120,5),1100,(1,.44,.10),name='br2',size=2.4,target=c2)]
-for l_ in K2: l_.light_linking.receiver_collection=BGC
 SHOW=fxH.show()
 for q_ in SHOW:                       # les étincelles proches se reflètent peu dans l'eau (sinon pavé blanc)
     if q_.kind=='o': q_.br=q_.br*.13
@@ -57,12 +54,10 @@ def pose(b,g_):
     p,r,k=fxH.phone(b); key(TP,g_,p,r,k); face(Q1,g_,b,13.75,50.5,out=51.86); face(N1,g_,b,15.35,52.0); face(N2,g_,b,13.35,52.25)
     a=math.radians(fxH.az(b)*.75); k=spring((b-52.0)*BT,2.3,7.5); pu=1+.05*math.exp(-max(0,b-53.0)*7)*(b>=53); key(BA,g_,(2.2*math.sin(a),122-2.2*math.cos(a)-.2,3.15+.05*math.sin(b*2.2)),(math.radians(-2),0,a),max(.001,k)*pu)
     for i,e in enumerate(LT): t0=52.25+i*.10; kk=spring((b-t0)*BT,3.2,14); key(e,g_,(-PWD/2+.62+e['x0']*.93-e['cx']*.93+e['w']*.93/2,-PD_/2-.06,-.335),(pi/2,0,0),.93*max(.001,kk))
-    u=(b-52.95)/.42; k=spring((b-52.95)*BT,1.9,6.5); a=math.radians(fxH.az(b)); d=lerp(.2,4.3,min(1,ease(u)*1.0)) if u>0 else .2; key(BG,g_,(d*math.sin(a),122-d*math.cos(a),lerp(8.6,5.55,ease(u))+1.5*math.sin(min(1,max(0,u))*pi)+.06*math.sin(b*3)),(math.radians(-6*max(0,1-u)),0,a+math.radians(-200*(1-min(1,max(0,u)))**2+10*math.sin((b-53)*2.2))),4.5*max(.001,k))
 def after(b,f,t):
     p_=f'{W}/tmp/site/{min(max(f,853),923):05d}.png'
     if LIM.filepath!=p_: LIM.filepath=p_; LIM.reload()
-    vis(Q1,50.5<b<52.0); vis(N1,b>52.0); vis(N2,b>52.25); vis(BA,b>52.0); vis(BG,b>52.95)
+    vis(Q1,50.5<b<52.0); vis(N1,b>52.0); vis(N2,b>52.25); vis(BA,b>52.0)
     for i,e in enumerate(LT): vis(e,b>52.25+i*.10)
-    for l_ in K2: l_.hide_render=b<52.9
     fireworks(SHOW,(),t,gain=.8)
 run(pose,after)

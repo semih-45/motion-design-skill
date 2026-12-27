@@ -5,7 +5,12 @@ TF=lambda n:skia.Typeface.MakeFromFile(W+'fonts/'+n); LG='LuckiestGuy-Regular.tt
 JA,NO,CR=(255,176,0),(14,10,9),(255,241,216)
 def ease(x): x=float(np.clip(x,0,1)); return x*x*(3-2*x)
 def cut(n,w):
-    a=cv2.imread(f'{W}hd/{n}_x4.png')[...,::-1]; m=cv2.imread(f'{W}hd/{n}_m.png',0); y,x=np.nonzero(m>40); a,m=a[y.min():y.max()+1,x.min():x.max()+1],m[y.min():y.max()+1,x.min():x.max()+1]; h=int(w*a.shape[0]/a.shape[1]); a=cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA); m=cv2.resize(m,(w,h),interpolation=cv2.INTER_AREA); k=m[...,None]/255.; return skia.Image.fromarray(np.concatenate([(a*k).astype(np.uint8),m[...,None]],2).copy(),colorType=skia.kRGBA_8888_ColorType)
+    """produit officiel détouré, assemblé depuis ses couches (couleurs exactes de l'affiche)"""
+    import json; J=json.load(open(f'{W}tex/{n}.json')); C=None
+    for l in J['order']:
+        q=cv2.imread(f'{W}tex/{n}_{l}.png',-1).astype(np.float32); a=q[...,3:]/255; p=np.concatenate([q[...,2::-1]*a,q[...,3:]],2); C=p if C is None else C*(1-a)+p
+    y,x=np.nonzero(C[...,3]>40); C=C[y.min():y.max()+1,x.min():x.max()+1]; h=int(w*C.shape[0]/C.shape[1]); return skia.Image.fromarray(cv2.resize(C,(w,h),interpolation=cv2.INTER_AREA).round().clip(0,255).astype(np.uint8).copy(),colorType=skia.kRGBA_8888_ColorType,alphaType=skia.kPremul_AlphaType)
+
 def page():
     s=skia.Surface(SW,PH); c=s.getCanvas(); c.clear(skia.Color(*NO)); P=lambda col,a=255:skia.Paint(AntiAlias=True,Color=skia.Color(*col,a))
     def T(t,x,y,sz,col,f=LG,al='c',mw=None):
@@ -18,10 +23,10 @@ def page():
     T('LIVRAISON',SW/2,212,92,NO,mw=520); T('DE NUIT',SW/2,300,92,NO,mw=520); im=cut('bigstates',300); c.drawImage(im,SW/2-150,318); c.restore()
     c.drawRoundRect(skia.Rect(110,690,480,764),37,37,P(NO)); T('VOIR LA CARTE',SW/2,741,38,JA)
     # carte
-    N=[('spicy','LE SPICY'),('montagnard','LE MONTAGNARD'),('mac10','LE MAC-10'),('burtos','LE BURTOS'),('le180','LE 180'),('curry','VIANDE POULET CURRY'),('merguez','POULET MERGUEZ'),('cordon','CORDON-BLEU')]
+    N=[('spicy','LE SPICY'),('bigstates','LE BIG STATES'),('montagnard','LE MONTAGNARD'),('mac10','LE MAC-10'),('curry','VIANDE POULET CURRY'),('merguez','POULET MERGUEZ'),('cordon','CORDON-BLEU')]
     T('LA CARTE',SW/2,860,70,JA)
     for i,(n,t) in enumerate(N[:6]):
-        x=24+(i%2)*275; y=892+(i//2)*300; c.drawRoundRect(skia.Rect(x,y,x+266,y+284),26,26,P((40,29,20))); im=cut(n,150 if n in('spicy','montagnard') else 214); k=min(1,196/im.height()); w,h=im.width()*k,im.height()*k; c.drawImageRect(im,skia.Rect(0,0,im.width(),im.height()),skia.Rect(x+133-w/2,y+112-h/2+6,x+133+w/2,y+112+h/2+6),skia.SamplingOptions(skia.FilterMode.kLinear,skia.MipmapMode.kLinear)); T(t,x+133,y+262,33,CR,mw=240)
+        x=24+(i%2)*275; y=892+(i//2)*300; c.drawRoundRect(skia.Rect(x,y,x+266,y+284),26,26,P((40,29,20))); im=cut(n,150 if n in('spicy','bigstates','montagnard','mac10') else 214); k=min(1,196/im.height()); w,h=im.width()*k,im.height()*k; c.drawImageRect(im,skia.Rect(0,0,im.width(),im.height()),skia.Rect(x+133-w/2,y+112-h/2+6,x+133+w/2,y+112+h/2+6),skia.SamplingOptions(skia.FilterMode.kLinear,skia.MipmapMode.kLinear)); T(t,x+133,y+262,33,CR,mw=240)
     # questions
     y=1880; T('UNE QUESTION ?',SW/2,y,74,JA,mw=520); y+=40
     for q,r in (('Vous livrez où ?','ORLÉANS ET ALENTOURS'),('Le 31, vous ouvrez quand ?','18H → LEVER DU SOLEIL'),('On est nombreux !','PRÉCOMMANDEZ')):

@@ -130,14 +130,12 @@ def sceneB(B):
 def sceneD(B):
     import fxD
     B.add(24,boom(2.4),.95,0,.50); B.add(24,subdrop(1.2,.8),.65); B.add(24.05,sizzle(T(9.7),.22),1.)
-    for i in range(10):
-        b=24+i; sg=1 if i%2 else -1
-        if i: B.add(b-.36,whoosh(.27,420,4600,.62,sg),.85)
-        if i<3:
-            for j in range(4): B.add(b+.30+.045*j,pop(294+60*j,.32),.55,.5*sg*(j/3-.5))
-            B.add(b+.46,impact(.92,132),1.,0,.34); B.add(b+.50,crackle(.55,230,.5),.55)
-        else: B.add(b+.02,impact(.90,140+6*(i%3)),.95,.12*sg,.32); B.add(b+.05,crackle(.40,210,.45),.45,.12*sg)
-        B.add(b-.08,pop(GM[(i*3)%8]/4,.4),.55,.2*sg)
+    from prod2 import T0,NB
+    for i,b in enumerate(T0):                              # un produit par arrivée de caméra
+        sg=1 if i%2 else -1
+        if i: B.add(b-.32,whoosh(.27,420,4600,.62,sg),.85)
+        B.add(b+.02,impact(.92,(132,146,152,138)[i%4]),1.,.10*sg,.33); B.add(b+.05,crackle(.45,220,.48),.5,.12*sg); B.add(b+.10,pop(GM[(i*3)%8]/4,.4),.55,.2*sg)
+        if i<NB: B.add(b+1.0,impact(.45,170),.55,0,.18)
     shells(B,'D',fxD.show(),24,34,.8)
 def sceneE(B):
     import fxE

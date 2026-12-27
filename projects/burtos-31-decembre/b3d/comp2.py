@@ -80,12 +80,17 @@ class ShotD(Base):
     N='D'; moon=False; line_k=.34; smoke_k=.8
     def setup(s): s.show=fxD.show()
     def light(s,f,x,Z,cam,W,H,d):
-        b=f/30/B; x=flash(x,.42*np.exp(-(b-24)/.12),(1,.60,.25)) if b>=24 else x; k=float(ease(1-(b-24)/.40)); x=x*(rgbL(1,1,1)*(1-k)+rgbL(1.45,1.02,.66)*k)
-        for i in range(3):
-            q=b-24-i-.50
-            if 0<=q<.4: x=flash(x,.10*np.exp(-q/.06),(1,.75,.4))
+        b=f/30/B; x=flash(x,.42*np.exp(-max(0,b-24)/.12),(1,.60,.25)) if b>=23.96 else x; k=float(ease(1-(b-24)/.40)); x=x*(rgbL(1,1,1)*(1-k)+rgbL(1.45,1.02,.66)*k)
+        from prod2 import T0
+        for t in T0[1:]:
+            q=b-t
+            if 0<=q<.4: x=flash(x,.06*np.exp(-q/.06),(1,.75,.4))
         return x
     def gr(s,f): return dict(ex=1.45,sat=1.12)
+    def post(s,f,y,W,H,cam):
+        import scene_produits as SP
+        if not hasattr(s,'SP'): s.SP=SP.Scene()
+        return SP.pose_sur(s.SP,s.C,choreo,Cam,y,f,W,H)
 SHOTS['D']=ShotD
 # ================================================================ E
 import fxE
@@ -94,7 +99,7 @@ class ShotE(Base):
     def setup(s): s.show=fxE.show()
     def light(s,f,x,Z,cam,W,H,d):
         b=f/30/B
-        for t,k in ((34.0,.10),(36.05,.08)): x=flash(x,k*np.exp(-(b-t)/.07),(1,.78,.45)) if b>=t else x
+        for t,k in ((34.0,.10),(36.05,.08)): x=flash(x,k*np.exp(-max(0,b-t)/.07),(1,.78,.45)) if b>=t-.04 else x
         return x
     def gr(s,f): return dict(ex=1.5,sat=1.12)
 SHOTS['E']=ShotE
@@ -154,6 +159,8 @@ class ShotH(Base):
         b=f/30/B; A=next((v if v.ndim==2 else v[...,0] for q,v in d.items() if '.led' in q),None)
         if A is None or A.max()<.02: return x
         A=np.clip(cv2.resize(A.astype(np.float32),(W,H),interpolation=cv2.INTER_CUBIC),0,1); I=s.st.site(b).astype(np.float32)/255; SW,SH=s.st.SW,s.st.SH
+        e=float(ease((b-52.93)/.26))                       # l'écran s'éteint derrière le burger qui en sort (le numéro reste allumé)
+        if e>0: I=I*(1-.86*e*(1-np.clip((np.arange(I.shape[0])-958)/40.,0,1))[:,None,None]).astype(np.float32)
         def corners(b_): c_=Cam(choreo.at(s.C,b_),W,H); X,Y,D=c_.proj(fxH.quad(b_)); return np.stack([X,Y],1).astype(np.float32),D
         q0,D0=corners(b)
         if D0.min()<.3: return x
@@ -170,6 +177,10 @@ class ShotH(Base):
         for t,k,q in ((50.0,.16,(1,.80,.50)),(52.0,.10,(1,.80,.50)),(53.0,.16,(1,.74,.36))): x=flash(x,k*np.exp(-(b-t)/.07),q) if b>=t else x
         return flash(x,.20*ease((b-53.80)/.20)**2,(1,.62,.25))
     def gr(s,f): return dict(ex=1.48,sat=1.12)
+    def post(s,f,y,W,H,cam):
+        import scene_produits as SP
+        if not hasattr(s,'SP'): s.SP=SP.SceneH()
+        return s.SP.sur(y,f,W,H,s.C,choreo,Cam)
 SHOTS['H']=ShotH
 # ================================================================ I
 import fxI
@@ -187,4 +198,8 @@ class ShotI(ShotB):
         q=np.maximum(an-11.3,0); hal=.62*np.exp(-q/2.6)+.20*np.exp(-q/14.); ray=ry*np.exp(-q/16.)*np.clip(q/1.2,0,1)*.30*(.6+.4*pu); T_=next((v if v.ndim==2 else v[...,0] for n_,v in d.items() if '.txt' in n_),None); T_=cv2.resize(T_.astype(np.float32),(w,h),interpolation=cv2.INTER_LINEAR) if T_ is not None else 0; g=(hal*(.7+.3*pu)+ray)*sky+(1-sky)*(1-np.clip(T_,0,1))*np.where(z>560,0,.055*np.exp(-an/16.)); g=cv2.resize((g*min(1,k*1.3)).astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR); x=x+g[...,None]*rgbL(1.0,.40,.075)
         x=flash(x,.24*np.exp(-(b-54)/.13),(1,.62,.25)); return flash(x,.08*np.exp(-(b-56)/.09),(1,.72,.36)) if b>=56 else x
     def gr(s,f): k=s.K(f/30/B); return dict(ex=1.52-.46*k,sat=1.10+.08*k,bl=.17-.06*k)
+    def post(s,f,y,W,H,cam):
+        import scene_produits as SP
+        if not hasattr(s,'SP'): s.SP=SP.SceneI()
+        return s.SP.sur(y,f,W,H,s.C,choreo,Cam)
 SHOTS['I']=ShotI

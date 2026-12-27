@@ -13,25 +13,21 @@ def B():
     c=lambda t:np.array(cam[t],float)
     tgt={15.8:(-.06,142.31,53.81),16.0:(-.04,141.87,53.51),16.15:(0,141.5,53.0),16.5:(0,141,45),17:(0,141,31),17.5:(0,141,26.5),18:(0,141,28),19:(0,141,31),19.5:(5,146,34.5),19.8:(8.5,172,37.5),20.1:(18,204,43),20.6:az(c(20.6),AZS,60,47.5),21.5:az(c(21.5),AZS,60,50),23.0:az(c(23.0),AZS,60,51),23.5:az((10.1,167.7),AZS,60,49.5),24:az(c(24),AZS,60,47.83),24.4:az(c(24.4),AZS,60,47.83)}
     return shot('B',cam,tgt,{16:0,16.12:0,16.6:-4,17.2:3.5,18:1.0,19:-1.5,19.7:3,20.1:-5,20.7:0,24:0},{16:20.495,17:20,18:20,19.5:20,20.05:18,20.7:20,23.15:20.5,23.55:24,23.85:36,24.0:41,24.3:41},{16:.05,16.1:.08,16.5:.35,17:.3,17.05:.9,17.5:.12,18.0:.14,18.05:1.2,18.7:.2,19.4:.2,20:.45,20.4:.12,20.55:.12,21.0:.12,21.04:.6,21.5:.08,22.0:.08,22.04:.45,22.5:.06,24:.03})
-# ------------------------------------------------ D : on contourne les 10 produits
-from prod import *
-def dcam(i):
-    """-> liste (temps relatif, azimut caméra, rayon, hauteur) ; azimut 0 = caméra au sud du produit"""
-    if i==0: return [(.0,6,8.6,7.9),(.28,18,11.0,5.4),(.76,46,8.7,4.0)]
-    if i<3: return [(.0,6,11.3,4.4),(.30,20,10.8,4.7),(.76,48,8.7,4.0)]
-    return [(.0,6,8.5,2.7),(.30,22,8.1,3.0),(.76,50,7.5,3.3)]
+# ------------------------------------------------ D : on contourne les 8 produits officiels
+from prod2 import *
 def D():
     cam={};tgt={};roll={};amp={}
     for i,(x,y) in enumerate(PD):
-        s=SG[i]; z0,z1=ZP+top(i,0),ZP+top(i,1); nl=1.25*len(NAMES[i])+.5; m0=(.35+z0+nl)/2; m1=(.45+z1+nl)/2
-        for t,a,r,z in dcam(i): a=np.radians(a*s); cam[24+i+t+(.03 if i and t==0 else 0)]=(x+r*np.sin(a),y-r*np.cos(a),z)
-        if i==0: S=stack(0); zb=ZP+WD[0]*S[-1][1]; tgt[24]=(x,y,zb); tgt[24.10]=(x,y,zb-.25); tgt[24.30]=(x,y,m0); tgt[24.62]=(x,y,m1); tgt[24.76]=(x,y,m1)
-        elif i<3: tgt[24+i+.05]=(x,y,m0); tgt[24+i+.40]=(x,y,m0-.1); tgt[24+i+.64]=(x,y,m1); tgt[24+i+.76]=(x,y,m1)
-        else: tgt[24+i+.05]=(x,y,m1); tgt[24+i+.76]=(x,y,m1)
-        roll[24+i+.05]=-3.0*s; roll[24+i+.6]=2.2*s; amp[24+i]=.10; amp[24+i+.05]=.55; amp[24+i+.35]=.08
-        if i<3: amp[24+i+SLAM]=.10; amp[24+i+SLAM+.04]=.80; amp[24+i+.80]=.10
-    amp[24]=.02; amp[24.05]=.03; x,y=PD[-1]; a=np.radians(58*SG[-1]); cam[34.2]=(x+7.2*np.sin(a),y-7.2*np.cos(a),3.6); tgt[34.2]=(x,y,3.2)
-    return shot('D',cam,tgt,roll,{24:24,34.3:24},dict(sorted(amp.items())),smc=.045,smt=.040,sma=.03)
+        s=SG[i]; t0=T0[i]; bu=i<NB; H_=haut(i); nl=TIT*len(NAMES[i])+.55; zc=ZP+LEV+H_*.5; m=(.55+sommet(i)+nl)/2
+        K=[(0,7,10.9,zc+.6),(.24,13,9.7,zc+.25),(1.21,39,9.1,zc+.1)] if bu else [(0,7,9.8,zc+1.1),(.20,13,8.7,zc+.95),(.74,38,8.2,zc+.8)]
+        if i==0: K=[(0,3,6.2,9.3),(.30,13,9.7,zc+.25),(1.21,39,9.1,zc+.1)]
+        for t,a,r,z in K: a=np.radians(a*s); cam[t0+t+(.03 if i and t==0 else 0)]=(x+r*np.sin(a),y-r*np.cos(a),z)
+        if i==0: tgt[24]=(x,y,ZP+H_-.6); tgt[24.06]=(x,y,ZP+H_-.8); tgt[24.30]=(x,y,m)
+        else: tgt[t0+.05]=(x,y,m)
+        tgt[t0+K[-1][0]]=(x,y,m); roll[t0+.05]=-2.4*s; roll[t0+K[-1][0]]=1.8*s; amp[t0]=.10; amp[t0+.05]=.38; amp[t0+.32]=.05; amp[t0+K[-1][0]]=.05
+    amp[24]=.02; amp[24.05]=.03; x,y=PD[-1]; a=np.radians(56*SG[-1]); cam[34.2]=(x+7.8*np.sin(a),y-7.8*np.cos(a),4.4); tgt[34.2]=(x,y,m)
+    shot('D',cam,tgt,roll,{24:24,34.3:24},dict(sorted(amp.items())),smc=.045,smt=.036,sma=.03)
+    import tenue; tenue.refaire('choreo_D.npz','choreo_D.npz'); return dict(np.load('choreo_D.npz'))   # passages plus courts entre les produits
 # ------------------------------------------------ E : livraison dès 18h, précommande (la cale)
 def E():
     cam={34:(16.6,-15.6,2.0),34.4:(16.2,-14.9,2.1),35.9:(14.9,-14.3,2.5),36.15:(14.5,-14.3,2.55),37.6:(13.2,-14.2,2.9),38:(12.4,-12.6,3.6),38.3:(11.5,-9,4.6)}
