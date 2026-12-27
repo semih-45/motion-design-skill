@@ -43,6 +43,6 @@ Le devis y reste en démonstration : rien ne part. L'adresse est tenue hors des 
 
 ## Mettre en ligne
 
-Envoyez tout le contenu de ce dossier chez votre hébergeur (dossier `www` ou `public_html`). Avant l'ouverture, complétez `societe` dans `js/config.js` : ce sont les mentions légales obligatoires. Tant qu'une ligne manque, le site affiche « À compléter ».
+Envoyez tout le contenu de ce dossier chez votre hébergeur (dossier `www` ou `public_html`). Avant l'ouverture, ajoutez l'hébergeur (nom, adresse, téléphone) dans `hebergeur`, tout en bas de `js/config.js` : c'est la dernière mention légale qui manque. Tant qu'elle est vide, le site affiche « À compléter ».
 
 Pour que l'image d'aperçu apparaisse quand on partage le lien, remplacez dans `index.html` `content="img/partage.jpg"` par l'adresse complète, par exemple `https://www.votre-site.fr/img/partage.jpg`.

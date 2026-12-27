@@ -35,7 +35,7 @@ window.BESI = {
   // Mentions légales (obligatoires avant la mise en ligne)
   societe: {
     forme: "SAS",
-    capital: "",                 // ex. "1 000 €"
+    capital: "5 000 €",
     siege: "95 avenue du Président Wilson, 93100 Montreuil",
     rcs: "Bobigny 108 603 622",
     siret: "108 603 622 00011",
