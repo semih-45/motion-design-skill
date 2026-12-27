@@ -278,6 +278,7 @@ footer [data-champ=email] { margin-top: .5rem; font-weight: 600; text-underline-
 .pied-tel { font: 700 1.6rem/1.2 var(--titre); font-variant-numeric: tabular-nums; color: #0a3a8a; text-decoration: none }
 footer nav { display: grid; gap: .1rem }
 footer nav a, footer nav button { padding: .35rem 0; text-decoration: none; background: none; border: 0; text-align: left; cursor: pointer }
+.droits { grid-column: 1 / -1; padding-top: 1.3rem; border-top: 1px solid #d5dfef; color: #52627f; font-size: .94rem }
 footer nav a:hover, footer nav button:hover { text-decoration: underline; text-underline-offset: 3px }
 #barre { display: none }
 
@@ -362,7 +363,7 @@ dialog dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: .
   .paire { grid-template-columns: 1fr }
   .tuiles span { min-height: 7rem } #vignettes { grid-template-columns: repeat(3, 1fr) }
   .nav-form { flex-wrap: wrap-reverse } #suite { flex: 1 0 auto; white-space: nowrap }
-  footer { grid-template-columns: 1fr; gap: 1.5rem } footer nav { grid-template-columns: 1fr 1fr } footer nav a, footer nav button { padding: .56rem 0 } .pied-tel { padding: .45rem 0 } footer [data-champ=email] { padding: .56rem 0; margin-top: 0 }
+  footer { grid-template-columns: 1fr; gap: 1rem; padding-bottom: 1.1rem } .droits { padding-top: .9rem } footer nav { grid-template-columns: 1fr 1fr } footer nav a, footer nav button { padding: .56rem 0 } .pied-tel { padding: .45rem 0 } footer [data-champ=email] { padding: .56rem 0; margin-top: 0 }
   dialog dl { grid-template-columns: 1fr; gap: 0 } dialog dd { margin-bottom: .7rem }
   #barre { position: fixed; inset: auto 0 0; z-index: 25; display: grid; grid-template-columns: 1fr 1fr; background: #fff; box-shadow: 0 -6px 24px rgb(2 12 34 / .28) }
   #barre a { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: calc(3.9rem + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); text-decoration: none; font-weight: 680; color: #0a3a8a }
