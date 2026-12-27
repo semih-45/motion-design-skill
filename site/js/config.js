@@ -26,9 +26,9 @@ window.BESI = {
   qualifications: "",            // ex. "Qualibat 3811"
 
   // Photos de chantiers : déposez les fichiers dans img/chantiers/ puis ajoutez une ligne par photo.
-  // Dès qu'une photo est ajoutée ici, elle remplace les images de synthèse.
+  // metier : "bardage", "couverture" ou "etancheite". Elles s'ajoutent à celles qui sont déjà sur le site.
   photos: [
-    // { image: "img/chantiers/photo1.jpg", titre: "Bardage double peau", lieu: "Lyon, 2026" },
+    // { image: "img/chantiers/photo1.jpg", metier: "couverture", titre: "Bac acier nervuré", lieu: "Lyon, 2026" },
   ],
 
   // Mentions légales (obligatoires avant la mise en ligne)

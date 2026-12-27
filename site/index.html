@@ -165,17 +165,29 @@
   <section id="realisations">
     <div class="intitule">
       <h2>Réalisations</h2>
-      <div class="fleches">
-        <button type="button" data-pas="-1" aria-label="Photo précédente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button type="button" data-pas="1" aria-label="Photo suivante"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <p>Ouvrez une photo pour la voir en grand.</p>
+    </div>
+    <div class="lot" data-metier="bardage">
+      <h3>Bardage</h3>
+      <div class="mosaique">
+        <button type="button" class="haut" style="--r:0.816"><img src="img/chantiers/bardage-1.webp" alt="Façade en cours de pose : isolant, ossature et panneaux" width="876" height="1074" loading="lazy"></button>
+        <button type="button" class="haut" style="--r:0.815"><img src="img/chantiers/bardage-2.webp" alt="Façade en panneaux blancs sur soubassement en brique" width="1320" height="1620" loading="lazy"></button>
+        <button type="button" style="--r:1.650"><img src="img/chantiers/bardage-3.webp" alt="Façades nervurées gris anthracite" width="1320" height="800" loading="lazy"></button>
+        <button type="button" style="--r:2.241;--vise:46%"><img src="img/chantiers/bardage-4.webp" alt="Bâtiment industriel aux façades nervurées claires" width="1313" height="586" loading="lazy"></button>
       </div>
     </div>
-    <div class="galerie" id="galerie" tabindex="0" role="region" aria-label="Photos de réalisations">
-      <figure><img src="img/bardage-1280.webp" srcset="img/bardage-1280.webp 1280w, img/bardage-2560.webp 2560w" sizes="(max-width:760px) 86vw, 62rem" alt="Angle de façade : bardage nervuré sombre et lames argent" width="1920" height="1080" loading="lazy"><figcaption>Bardage nervuré et lames à joint creux</figcaption></figure>
-      <figure><img src="img/etancheite-1280.webp" srcset="img/etancheite-1280.webp 1280w, img/etancheite-2560.webp 2560w" sizes="(max-width:760px) 86vw, 62rem" alt="Toiture-terrasse après la pluie : membrane soudée et lanterneaux" width="1920" height="1080" loading="lazy"><figcaption>Toiture-terrasse étanche, lanterneaux</figcaption></figure>
-      <figure><img src="img/couverture-1280.webp" srcset="img/couverture-1280.webp 1280w, img/couverture-2560.webp 2560w" sizes="(max-width:760px) 86vw, 62rem" alt="Couverture en bac acier avec bandes translucides" width="1920" height="1080" loading="lazy"><figcaption>Couverture en bac acier, bandes translucides</figcaption></figure>
+    <div class="lot" data-metier="couverture" hidden>
+      <h3>Couverture</h3>
+      <div class="mosaique"></div>
     </div>
-    <p class="note" id="note-photos">Images de synthèse, en attendant les photos de nos chantiers.</p>
+    <div class="lot" data-metier="etancheite">
+      <h3>Étanchéité</h3>
+      <div class="mosaique">
+        <button type="button" class="grande" style="--r:1.778"><img src="img/chantiers/etancheite-1.webp" alt="Toiture-terrasse en chantier, vue du ciel" width="1280" height="720" loading="lazy"></button>
+        <button type="button" style="--r:1.789"><img src="img/chantiers/etancheite-2.webp" alt="Pose de l’isolant sur une toiture-terrasse" width="1206" height="674" loading="lazy"></button>
+        <button type="button" style="--r:1.789"><img src="img/chantiers/etancheite-3.webp" alt="Toiture-terrasse vue de dessus : bac acier, puis isolant" width="1206" height="674" loading="lazy"></button>
+      </div>
+    </div>
   </section>
 
   <section id="devis">
@@ -285,6 +297,15 @@
   <p>Les informations et les photos envoyées avec la demande de devis servent uniquement à vous recontacter et à préparer ce devis. Elles ne sont ni vendues ni cédées. Vous pouvez demander à les consulter, les corriger ou les supprimer en nous contactant.</p>
   <p>Ce site n’utilise aucun cookie publicitaire ni outil de suivi.</p>
   <button type="button" class="bouton plein" id="ferme-mentions">Fermer</button>
+</dialog>
+
+<dialog id="loupe" aria-label="Photos de réalisations">
+  <div class="bande" tabindex="0"></div>
+  <button type="button" class="ferme" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <div class="fleches">
+    <button type="button" data-pas="-1" aria-label="Photo précédente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" data-pas="1" aria-label="Photo suivante"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
 </dialog>
 
 <script src="js/config.js"></script>

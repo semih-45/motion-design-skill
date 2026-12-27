@@ -372,14 +372,37 @@ if (!calme && 'IntersectionObserver' in window) {
 
 /* ------------------------------------------------------------------ réalisations */
 {
-  const g = $('#galerie');
-  if (R.photos && R.photos.length) {
-    g.replaceChildren(...R.photos.map(p => { const f = document.createElement('figure'), i = new Image(), l = document.createElement('figcaption'); i.src = p.image; i.alt = p.titre || 'Chantier BESI'; i.loading = 'lazy'; l.textContent = p.titre || ''; if (p.lieu) { const s = document.createElement('small'); s.textContent = p.lieu; l.append(s); } f.append(i, l); return f; }));
-    $('#note-photos').hidden = true;
+  // photos ajoutées dans config.js : chacune rejoint les autres photos de son métier
+  for (const p of R.photos || []) {
+    const nom = (p.metier || '').normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase(), lot = $$('.lot').find(l => l.dataset.metier === nom) || $('.lot'), b = document.createElement('button'), i = new Image();
+    b.type = 'button'; i.alt = [p.titre, p.lieu].filter(Boolean).join(', ') || 'Chantier BESI'; i.loading = 'lazy'; i.src = p.image; b.append(i);
+    i.onload = () => { const r = i.naturalWidth / i.naturalHeight; b.style.setProperty('--r', r); b.classList.toggle('haut', r < 1); };
+    $('.mosaique', lot).append(b); lot.hidden = false;
   }
-  const b = $$('.fleches button'), etat = () => { b[0].disabled = g.scrollLeft < 8; b[1].disabled = g.scrollLeft > g.scrollWidth - g.clientWidth - 8; };
-  b.forEach(x => x.onclick = () => g.scrollBy({ left: x.dataset.pas * (g.firstElementChild.offsetWidth + 6), behavior: calme ? 'auto' : 'smooth' }));
-  g.addEventListener('scroll', etat, { passive: true }); new ResizeObserver(etat).observe(g); etat();
+  const tuiles = $$('.mosaique button'), decouvre = b => { b.classList.add('la'); setTimeout(() => b.classList.add('vue-faite'), 1300); };
+  for (const m of $$('.mosaique')) [...m.children].forEach((b, i) => b.style.setProperty('--i', i));
+  if (calme || !('IntersectionObserver' in window)) tuiles.forEach(decouvre);
+  else { const o = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { o.unobserve(e.target); decouvre(e.target); } }, { threshold: .2 }); tuiles.forEach(b => o.observe(b)); }
+
+  // une photo en grand, puis les suivantes : au doigt, aux flèches ou au clavier
+  const loupe = $('#loupe'), bande = $('.bande', loupe), pas = $$('.fleches button', loupe), der = tuiles.length - 1; let ou = 0, large = 0, repos;
+  const etat = () => pas.forEach((x, k) => { const bout = ou === (k ? der : 0); if (bout && document.activeElement === x) bande.focus({ preventScroll: true }); x.disabled = bout; });
+  const va = (i, net) => { ou = borne(i, 0, der); bande.scrollTo({ left: ou * bande.clientWidth, behavior: net || calme ? 'instant' : 'smooth' }); etat(); };
+  const agrandie = b => { const f = document.createElement('figure'), i = b.firstElementChild.cloneNode(), c = document.createElement('figcaption'), t = document.createElement('b'); t.textContent = $('h3', b.closest('.lot')).textContent; c.append(t, i.alt); i.alt = ''; i.loading = 'eager'; f.append(i, c); return f; };
+  tuiles.forEach((b, i) => b.onclick = () => {
+    if (!bande.children.length) bande.append(...tuiles.map(agrandie));
+    const r = b.getBoundingClientRect(); loupe.style.setProperty('--ici', `${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px`);   // la vue s'ouvre depuis la photo touchée
+    loupe.showModal(); va(i, true); bande.focus({ preventScroll: true });
+  });
+  pas.forEach(x => x.onclick = () => va(ou + +x.dataset.pas)); $('.ferme', loupe).onclick = () => loupe.close();
+  bande.addEventListener('scroll', () => { clearTimeout(repos); repos = setTimeout(() => { if (loupe.open) { ou = Math.round(bande.scrollLeft / bande.clientWidth); etat(); } }, 120); }, { passive: true });
+  new ResizeObserver(() => { const l = bande.clientWidth; if (l && l !== large) { large = l; va(ou, true); } }).observe(bande);   // téléphone tourné : on reste sur la même photo
+  loupe.addEventListener('keydown', e => { const s = { ArrowLeft: -1, ArrowUp: -1, PageUp: -1, ArrowRight: 1, ArrowDown: 1, PageDown: 1, Home: -99, End: 99 }[e.key] || +(e.key === ' ' && e.target === bande); if (s) { e.preventDefault(); va(ou + s); } });
+  loupe.addEventListener('wheel', e => { if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.preventDefault(); }, { passive: false });   // la page ne défile pas derrière
+  loupe.addEventListener('click', e => {   // à côté de la photo : on ferme
+    const i = e.target, k = i.naturalWidth ? Math.min(i.clientWidth / i.naturalWidth, i.clientHeight / i.naturalHeight) / 2 : 0;
+    if (i.tagName === 'FIGURE' || k && (Math.abs(e.offsetX - i.clientWidth / 2) > i.naturalWidth * k || Math.abs(e.offsetY - i.clientHeight / 2) > i.naturalHeight * k)) loupe.close();
+  });
 }
 
 /* ------------------------------------------------------------------ demande de devis */

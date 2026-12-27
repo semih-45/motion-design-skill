@@ -150,18 +150,45 @@ button, input, select, textarea { font: inherit; color: inherit }
 .gauche { left: var(--marge) } .cote-droit { right: var(--marge) }
 .note { padding: .8rem var(--marge) 0; font-size: .9rem; color: #52627f }
 #realisations { box-shadow: 0 1rem 3.5rem rgb(2 12 34 / .45); padding: clamp(3.6rem, 7vw, 8rem) 0 clamp(3.6rem, 7.5vw, 9rem); scroll-margin-top: 1.6rem }
-.fleches { display: flex; gap: .5rem }
-.fleches button { width: 3.1rem; height: 3.1rem; border: 0; border-radius: 3px; background: #0a3a8a; cursor: pointer; transition: transform var(--vite) var(--pli), background-color .1s }
-.fleches button:disabled { background: #cfd9e8; cursor: default }
-.fleches button:active { transform: scale(.94) } .fleches button:not(:disabled):hover { background: var(--vif) }
-.fleches svg { width: 1.5rem; margin: auto; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
-.galerie { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--marge); padding: 0 var(--marge); scrollbar-width: none; overscroll-behavior-x: contain }
-.galerie::-webkit-scrollbar { display: none }
-.galerie figure { flex: 0 0 min(86vw, 62rem, 118vh); scroll-snap-align: start; overflow: hidden }
-.galerie img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; transition: transform .7s var(--pli) }
-.galerie figure > img, .galerie .vue { overflow: hidden }
-.galerie figcaption { padding-top: .8rem; font-weight: 600 }
-.galerie figcaption small { display: block; font-weight: 400; color: #52627f; font-size: .95rem }
+/* une mosaïque par métier : photos en hauteur sur deux rangs, la première photo large d'un lot en grand */
+.lot + .lot { margin-top: clamp(2.2rem, 4vw, 4.4rem) }
+.lot h3 { padding: 0 var(--marge); margin-bottom: 1rem; color: #0a3a8a; font-size: clamp(1.3rem, 1.9vw, 2.4rem) }
+.mosaique { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; gap: 6px; padding: 0 var(--marge) }
+.mosaique button { position: relative; overflow: hidden; width: 100%; align-self: stretch; padding: 0; border: 0; aspect-ratio: 1.65; background: var(--acier); cursor: zoom-in }
+.mosaique .haut { grid-row: span 2; aspect-ratio: .815 }
+.mosaique .grande { grid-area: span 2 / 2 / auto / span 2; aspect-ratio: auto; height: 100% }
+.mosaique img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--vise, 50%); transition: transform .9s var(--pli) }
+/* à l'arrivée, chaque photo est couverte d'une tôle bleue qui se retire */
+.js .mosaique button::after { content: ""; position: absolute; inset: 0; background: #0a3a8a; transition: transform .8s var(--pli) }
+.js .mosaique .la::after { transform: translateY(-101%) } .js .mosaique button:not(.la) img { transform: scale(1.12) }
+@media (min-width: 901px) {
+  .js .mosaique button::after, .js .mosaique button:not(.vue-faite) img { transition-delay: calc(var(--i, 0) * 90ms) }
+  .mosaique:has(> :only-child) { grid-template-columns: 2fr 1fr } .mosaique:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr }   /* une ou deux photos seulement */
+}
+@media (hover: hover) { .mosaique .vue-faite:hover img { transform: scale(1.04) } }
+html:not(.js) #realisations .intitule p { display: none }
+@media (max-width: 900px) {
+  .mosaique { grid-template-columns: 1fr 1fr } .mosaique button, .mosaique .grande { grid-area: auto / span 2; aspect-ratio: var(--r, 1.5); height: auto } .mosaique .haut { grid-area: auto; aspect-ratio: .815 }
+}
+/* photo en grand : on passe de l'une à l'autre au doigt, aux flèches ou au clavier */
+#loupe { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; background: #020d27; color: #fff; --repere: var(--ciel); touch-action: pan-x pinch-zoom }
+#loupe[open] { animation: ouvre var(--pose) var(--pli) }
+@keyframes ouvre { from { clip-path: inset(var(--ici, 50%)) } to { clip-path: inset(0) } }
+.bande { display: flex; height: 100%; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; outline-offset: -3px }
+.bande::-webkit-scrollbar { display: none }
+.bande figure { flex: 0 0 100%; position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 4.6rem clamp(0px, 5.2vw - 20px, 9rem) 6.6rem; scroll-snap-align: center; scroll-snap-stop: always }
+.bande img { width: 100%; height: 100%; object-fit: contain }
+.bande figcaption { position: absolute; left: var(--marge); right: calc(var(--marge) + 8rem); bottom: 1.5rem; min-height: 3.1rem; display: grid; align-content: center; line-height: 1.35 } .bande b { font-weight: 640 }
+.fleches { position: absolute; right: var(--marge); bottom: 1.5rem; display: flex; gap: .5rem }
+.fleches button, .ferme { width: 3.1rem; height: 3.1rem; padding: 0; border: 0; border-radius: 3px; background: #0a3a8a; cursor: pointer; transition: transform var(--vite) var(--pli), background-color .1s }
+.ferme { position: absolute; top: .9rem; right: var(--marge) }
+.fleches button:disabled { background: #0a3a8a59; cursor: default } .fleches :disabled svg { opacity: .35 }
+.fleches button:active, .ferme:active { transform: scale(.94) } .fleches button:not(:disabled):hover, .ferme:hover { background: var(--vif) }
+.fleches svg, .ferme svg { width: 1.5rem; margin: auto; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+@media (max-height: 520px) {   /* téléphone couché : la photo prend la hauteur, les boutons passent sur le côté */
+  .bande figure { padding: .6rem calc(var(--marge) + 3.8rem) 2.9rem } .bande figcaption { right: calc(var(--marge) + 3.8rem); left: calc(var(--marge) + 3.8rem); bottom: .55rem; min-height: 0; display: block; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .bande b::after { content: "\00a0: " } .fleches { flex-direction: column; bottom: .9rem }
+}
 
 /* ------------------------------------------------------------ devis */
 /* la section commence un écran plus haut, derrière la page blanche : celle-ci se lève comme un rideau sur le titre et le bâtiment déjà en place */
@@ -332,7 +359,6 @@ dialog dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: .
   .compare { height: 122vw; max-height: 78svh }
   .compare img { object-position: 74% 50% }
   .paire { grid-template-columns: 1fr }
-  .fleches { display: none }
   .tuiles span { min-height: 7rem } #vignettes { grid-template-columns: repeat(3, 1fr) }
   .nav-form { flex-wrap: wrap-reverse } #suite { flex: 1 0 auto; white-space: nowrap }
   footer { grid-template-columns: 1fr; gap: 1.5rem } footer nav a, footer nav button { padding: .56rem 0 } .pied-tel { padding: .45rem 0 }

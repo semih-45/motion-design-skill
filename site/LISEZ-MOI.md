@@ -6,16 +6,16 @@ Pour voir le site : double-cliquez sur `index.html`.
 
 Ouvrez `js/config.js` avec le Bloc-notes, remplacez le texte entre guillemets, enregistrez. Le numéro change partout d'un coup : en-tête, boutons, devis, pied de page.
 
-## Mettre vos photos de chantiers
+## Ajouter des photos de chantiers
 
-1. Créez le dossier `img/chantiers/` et déposez-y vos photos (JPG, environ 2 000 pixels de large).
+1. Déposez vos photos dans `img/chantiers/` (JPG, environ 2 000 pixels de large).
 2. Dans `js/config.js`, ajoutez une ligne par photo dans `photos` :
 
 ```js
-{ image: "img/chantiers/photo1.jpg", titre: "Bardage double peau", lieu: "Lyon, 2026" },
+{ image: "img/chantiers/photo1.jpg", metier: "couverture", titre: "Bac acier nervuré", lieu: "Lyon, 2026" },
 ```
 
-Dès la première photo, elles remplacent les images de synthèse de la partie « Réalisations ».
+`metier` est `bardage`, `couverture` ou `etancheite`. La photo rejoint celles de son métier dans « Réalisations ». La partie « Couverture » apparaît dès sa première photo.
 
 ## Recevoir les demandes de devis
 
