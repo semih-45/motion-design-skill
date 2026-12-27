@@ -1,0 +1,28 @@
+# Met le site BESI en ligne à chaque changement du dossier site/.
+# Tant que les trois accès de l'hébergement ne sont pas enregistrés dans les « secrets » du projet, rien n'est envoyé :
+#   OVH_SERVEUR, OVH_UTILISATEUR, OVH_MOT_DE_PASSE  (Settings > Secrets and variables > Actions)
+name: Mise en ligne du site
+
+on:
+  push:
+    branches: [claude/friendly-tesla-soybwy]
+    paths: ['site/**', '.github/mise-en-ligne.sh', '.github/workflows/mise-en-ligne.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mise-en-ligne
+
+jobs:
+  envoi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Envoyer le dossier site/ chez l'hébergeur
+        env:
+          OVH_SERVEUR: ${{ secrets.OVH_SERVEUR }}
+          OVH_UTILISATEUR: ${{ secrets.OVH_UTILISATEUR }}
+          OVH_MOT_DE_PASSE: ${{ secrets.OVH_MOT_DE_PASSE }}
+        run: bash .github/mise-en-ligne.sh
