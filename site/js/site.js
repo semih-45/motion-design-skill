@@ -26,7 +26,7 @@ for (const e of $$('[data-champ]')) {
 }
 {
   const s = R.societe || {}, dl = $('#mentions dl');
-  const lignes = [['Société', ['BESI', s.forme, s.capital && 'au capital de ' + s.capital].filter(Boolean).join(', ')], ['Adresse', surDeuxLignes(R.adresse)], ['Téléphone', numeros.join(' ou ')], ['E-mail', R.email], ['SIRET', s.siret], ['TVA', s.tva], ...(R.assurance ? [['Assurance', R.assurance]] : []), ['Responsable de la publication', s.responsable], ['Hébergeur', s.hebergeur]];
+  const lignes = [['Société', ['BESI', s.forme].filter(Boolean).join(', ')], ['Capital social', s.capital], ...(s.siege ? [['Siège social', surDeuxLignes(s.siege)], ['Bureau', surDeuxLignes(R.adresse)]] : [['Adresse', surDeuxLignes(R.adresse)]]), ['Téléphone', numeros.join(' ou ')], ['E-mail', R.email], ['RCS', s.rcs], ['SIRET', s.siret], ['TVA', s.tva], ...(R.assurance ? [['Assurance', R.assurance]] : []), ['Responsable de la publication', s.responsable], ['Hébergeur', s.hebergeur]];
   for (const [t, v] of lignes) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = t; dd.textContent = v || 'À compléter'; dd.classList.toggle('vide', !v); dl.append(dt, dd); }
   for (const a of $$('.annee')) a.textContent = Math.max(2026, new Date().getFullYear());   // « © 2026 » suit l'année en cours
   $('#ouvre-mentions').onclick = () => { $('#mentions').showModal(); $('#titre-mentions').focus(); };   // par le haut, pas sur « Fermer »

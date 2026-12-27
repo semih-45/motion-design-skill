@@ -33,5 +33,14 @@ window.BESI = {
   ],
 
   // Mentions légales (obligatoires avant la mise en ligne)
-  societe: { forme: "", capital: "", siret: "", tva: "", responsable: "", hebergeur: "" }
+  societe: {
+    forme: "SAS",
+    capital: "",                 // ex. "1 000 €"
+    siege: "95 avenue du Président Wilson, 93100 Montreuil",
+    rcs: "Bobigny 108 603 622",
+    siret: "108 603 622 00011",
+    tva: "FR03 108603622",
+    responsable: "Kubilay Korkut, président",
+    hebergeur: ""                // nom, adresse et téléphone de l'hébergeur
+  }
 };
