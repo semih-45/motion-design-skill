@@ -23,7 +23,7 @@ window.BESI = {
   envoi: "devis.php",
 
   // Ce qui rassure vos clients : à remplir seulement si c'est exact
-  assurance: "",                 // ex. "Garantie décennale, assureur, contrat n° …"
+  assurance: "",                 // facultatif, ex. "Garantie décennale, assureur, contrat n° …"
   qualifications: "",            // ex. "Qualibat 3811"
 
   // Photos de chantiers : déposez les fichiers dans img/chantiers/ puis ajoutez une ligne par photo.
