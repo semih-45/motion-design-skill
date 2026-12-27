@@ -65,18 +65,34 @@ button, input, select, textarea { font: inherit; color: inherit }
 .decor::after { content: ""; position: absolute; inset: 0; background: var(--trame) 0 0 / 128px }
 .mots span { position: absolute; left: 50%; top: 36%; font: 800 10vw/1 var(--titre); font-stretch: 100%; white-space: nowrap; color: #fff; opacity: 0; will-change: transform; letter-spacing: -.02em }
 /* rotation invisible : sans carte graphique, Chrome coupe la 3D dès qu'un bloc opaque la recouvre en partie */
-#toile { opacity: 0; transition: opacity .5s; transform: rotate(.0001deg) }
+#toile { opacity: 0; transform: rotate(.0001deg) }
 #toile.prete { opacity: 1 }
-#secours { object-fit: cover; object-position: 70% 50%; filter: brightness(.5) }
-.mots.devant { opacity: .16 }
+/* album : photos et films déjà calculés du bâtiment. Une seule image visible à la fois, le reste ne coûte rien */
+.album > * { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; visibility: hidden; will-change: opacity }
+.album > img { z-index: 1 } .album > .lueur, .album > .pluie { z-index: 2 }
+.album > .la { visibility: inherit }
+.album.range { visibility: hidden }
+.album > .lueur { visibility: inherit; opacity: 0; transition: opacity .35s } .album > .lueur.vive { opacity: 1 }
+.album > .pluie { width: 100%; height: 100%; overflow: hidden; visibility: hidden; opacity: 0; transition: opacity .7s, visibility 0s .7s }
+.album > .pluie.tombe { visibility: inherit; opacity: 1; transition: opacity .7s }
+.pluie i { position: absolute; inset: -720px 0 0; animation: averse .5s linear infinite paused; will-change: transform }
+.pluie i + i { animation-duration: .72s } .tombe i { animation-play-state: running }
+@keyframes averse { to { transform: translate3d(0, 720px, 0) } }
+.decor.neuf { opacity: 0; will-change: opacity }
+[data-sobre="1"] .mots.devant, [data-sobre="2"] .mots { visibility: hidden }
+/* fenêtre très haute ou très large : les bords de l'image se fondent dans le décor */
+@media (max-aspect-ratio: 5/4) { .album > img, .album > video { -webkit-mask-image: linear-gradient(#000 76%, transparent); mask-image: linear-gradient(#000 76%, transparent) } }
+@media (min-aspect-ratio: 27/10) { .album > img, .album > video { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent) } }
 .vue { display: none }
 .voile { background: linear-gradient(var(--c3), transparent); height: 9rem !important; opacity: calc(var(--voile, 0) * .85) }
+.leger .voile { transition: opacity .8s }
 
 /* ------------------------------------------------------------ chapitres */
 #contenu { position: relative; z-index: 1; overflow-x: clip }
-.chapitre { height: 190vh; height: 190svh; position: relative; scroll-margin-top: -62vh }
-.chapitre.ouverture { height: 150vh; height: 150svh }
-.chapitre.long { height: 270vh; height: 270svh; scroll-margin-top: -120vh }
+.chapitre { --haut: 190vh; --ancre: -62vh; height: var(--haut); position: relative; scroll-margin-top: var(--ancre) }
+.chapitre.ouverture { --haut: 150vh } .chapitre.long { --haut: 270vh; --ancre: -120vh }
+/* sans 3D, moins de défilement par chapitre */
+.court .chapitre { --haut: 150vh; --ancre: -30vh } .court .ouverture { --haut: 125vh } .court .long { --haut: 165vh; --ancre: -38vh }
 .tient { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 6rem var(--marge) 3rem }
 .legende { width: min(27.5rem, 31vw); display: grid; gap: 1.15rem }
 .droite .tient { justify-content: flex-end }
@@ -99,6 +115,7 @@ button, input, select, textarea { font: inherit; color: inherit }
 .js .chapitre:not(.ouverture) .legende > *, .js .legende li { transition: transform .62s var(--pli), opacity .4s; transition-delay: calc(var(--i, 0) * 65ms) }
 .js .chapitre:not(.ouverture, .la) .legende > * { transform: translateX(-56px); opacity: 0 }
 .js .chapitre:not(.la) .legende li { transform: translateX(-36px); opacity: 0 }
+.leger .legende { transition: opacity .18s; will-change: transform, opacity } .js.leger .chapitre:not(.ouverture, .la) .legende > *, .js.leger .chapitre:not(.ouverture, .la) .legende li { transition: none }
 .legende > :nth-child(2) { --i: 1 } .legende > :nth-child(3) { --i: 2 }
 .legende li:nth-child(1) { --i: 2 } .legende li:nth-child(2) { --i: 3 } .legende li:nth-child(3) { --i: 4 } .legende li:nth-child(4) { --i: 5 }
 .couches i { margin-left: .24rem; width: 2.6rem; height: .85rem; background: var(--k); transform: skewX(-28deg); flex: none }
@@ -281,7 +298,7 @@ dialog dl { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: .
   .appel .vue { position: relative; width: 100%; height: 22rem; --x: 50%; --lueur: #3b86f2 }
 }
 /* tablette debout : l'ouverture s'empile */
-@media (min-width: 761px) and (max-width: 1400px) and (orientation: portrait) {
+@media (min-width: 761px) and (max-width: 1020px) and (orientation: portrait), (pointer: coarse) and (min-width: 761px) and (max-width: 1400px) and (orientation: portrait) {
   .ouverture .tient { flex-direction: column-reverse; justify-content: flex-end; align-items: stretch; min-height: 100vh; min-height: min(100svh, 150vw); padding: 7.5rem 0 0 }
   .ouverture .legende { width: auto; padding: 0 var(--marge) } .ouverture p { max-width: 26em } .actions { max-width: none }
   .ouverture .vue { position: relative; inset: auto; flex: 1; --x: 50% }

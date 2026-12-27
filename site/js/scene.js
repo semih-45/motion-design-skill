@@ -204,7 +204,7 @@ const PLANS = [
 ];
 
 // Place du bâtiment à l'écran : décalage (part de l'écran) et part de la largeur / hauteur occupée
-const PLACES = [[.205, .04, .5, .94], [.205, .03, .485, .9], [-.22, .02, .72, .96], [.21, .03, .7, .92], [-.18, .03, .74, .9], [-.22, .01, .74, .98], [-.235, .13, .45, .7]];
+const PLACES = [[.205, .04, .5, .94], [.205, .03, .485, .9], [-.22, .02, .66, .96], [.21, .03, .7, .92], [-.18, .03, .66, .9], [-.22, .01, .66, .98], [-.235, .13, .45, .7]];
 
 // Téléphone et tablette : une scène courte par métier, qui se joue seule de u = 0 à u = 1.
 // s : durée en secondes · tour : angle parcouru par la caméra · t : ce qui bouge · haut : cadrage au-dessus du texte · cote : place à côté du texte
@@ -217,6 +217,7 @@ const SCENES = [
   { s: 3, tour: -8, t: { nuit: [[0, 1]], repar: [[.2, 0], [.88, 1]] }, haut: { place: [0, 0, 1, .98], az: 56, r: 5.9, c: [6.6, 5, -1] }, cote: [-.28, .01, .57, .96] },
   { s: 1, haut: { place: [.03, .03, .8, .9] } }
 ];
+const FIN = .36;   // définition du reflet au sol sur ordinateur : il est flou, inutile de le calculer en grand
 const FINI = { bard: 1, couv: 1, etan: 1, pluie: 0, mouille: 0, nuit: 0, repar: 1 };
 
 window.Film = class Film {
@@ -460,12 +461,12 @@ window.Film = class Film {
     this.miroir = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: this.mobile ? 0 : 2, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.camM = new T.PerspectiveCamera(); this.matM = new T.Matrix4();
     const reflet = this.reflet = new T.Mesh(new T.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), new T.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { im: { value: this.miroir.texture }, M: { value: this.matM }, force: { value: .34 }, onde: { value: 0 }, t: { value: 0 } },
+      transparent: true, depthWrite: false, uniforms: { im: { value: this.miroir.texture }, M: { value: this.matM }, force: { value: .34 }, onde: { value: 0 }, t: { value: 0 }, flou: { value: this.mobile ? 1.2 : 1.2 + Math.log2(FIN / .6) } },
       vertexShader: 'uniform mat4 M;varying vec4 u;varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;u=M*p;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `uniform sampler2D im;uniform float force,onde,t;varying vec4 u;varying vec3 w;
+      fragmentShader: `uniform sampler2D im;uniform float force,onde,t,flou;varying vec4 u;varying vec3 w;
         void main(){vec2 q=u.xy/u.w;float d=distance(w.xz,vec2(0.,1.));
         q+=onde*.004*vec2(sin(w.x*9.+t*3.)+sin(w.z*13.-t*4.),cos(w.z*11.+t*3.5));
-        float f=1.2+d*.03;vec4 c=vec4(0.);
+        float f=flou+d*.03;vec4 c=vec4(0.);
         c+=textureLod(im,q,f)*.4;c+=textureLod(im,q+vec2(.0022,.0),f+.6)*.15;c+=textureLod(im,q-vec2(.0022,.0),f+.6)*.15;c+=textureLod(im,q+vec2(0.,.005),f+.8)*.15;c+=textureLod(im,q-vec2(0.,.005),f+.8)*.15;
         vec3 v=normalize(cameraPosition-w);float fr=mix(.35,1.,pow(1.-clamp(v.y,0.,1.),3.));
         float a=c.a*force*fr*(1.-smoothstep(16.,34.,d));gl_FragColor=vec4(c.rgb/max(c.a,.001),a);
@@ -545,7 +546,8 @@ window.Film = class Film {
     this.reflet.material.uniforms.force.value = mix(.34, .62, w); this.reflet.material.uniforms.onde.value = v.pluie; this.ombre.material.opacity = .42 * mix(1, .45, N);
     for (const k in this.lueurs) if (k !== 'serv') for (const c of this.lueurs[k]) { const x = M[c]; if (c !== 'jour') { x.emissive.setRGB(.16, .42, 1); x.emissiveIntensity = this.lueur[k] * .55; } }
     COMMUN.ao.value = Math.min(v.bard, v.couv, clos ? 1 : v.etan);
-    this.rendu.shadowMap.needsUpdate = true;
+    // les ombres ne changent que si une pièce bouge : la caméra seule ne les recalcule pas
+    const o = [v.bard, v.couv, v.etan, v.repar, seul, service, I].join(); if (o !== this.ombres) { this.ombres = o; this.rendu.shadowMap.needsUpdate = true; }
   }
 
   camera(p) {
@@ -568,7 +570,7 @@ window.Film = class Film {
     if (this.L === L && this.H === H && this.dpr === dpr) return;   // changer la taille efface l'image : seulement si besoin
     this.L = L; this.H = H; this.dpr = dpr;
     this.rendu.setPixelRatio(dpr); this.rendu.setSize(L, H, false);
-    const k = this.mobile ? .5 : .6; this.miroir.setSize(Math.round(L * dpr * k), Math.round(H * dpr * k));
+    const k = this.mobile ? .5 : FIN; this.miroir.setSize(Math.round(L * dpr * k), Math.round(H * dpr * k));
   }
 
   static get PLACES() { return PLACES; }
@@ -580,6 +582,20 @@ window.Film = class Film {
     const r = this.rendu; r.setRenderTarget(this.miroir); const a = r.compileAsync(this.scene, this.cam);
     r.setRenderTarget(null); await Promise.all([a, r.compileAsync(this.scene, this.cam)]);
   }
+
+  /* L'ordinateur suivra-t-il ? On chronomètre quelques images complètes (lire un point oblige la carte graphique à tout finir).
+     Rend la définition tenable avec une bonne marge, ou 0 si la 3D serait trop lourde. */
+  async juge(L, H, max) {
+    const g = this.rendu.getContext(), point = new Uint8Array(4), d = Math.min(1, max), temps = [];
+    this.taille(L, H, d); this.p = this.cible = 2.3;   // gros plan et pièces en mouvement : le passage le plus lourd
+    for (let i = 0; i < 6; i++) {
+      await new Promise(requestAnimationFrame); const t = performance.now();
+      this.vu = -1; this.ombres = ''; this.image(0); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, point);
+      const ms = performance.now() - t; if (ms > (i ? 50 : 900) || g.isContextLost()) return 0; if (i > 1) temps.push(ms);   // les deux premières comptent les préparatifs
+    }
+    const q = (8 / temps.sort((a, b) => a - b)[1] - .25) / .75; return q < .9 ? 0 : Math.min(max, d * Math.sqrt(q));
+  }
+  libere() { this.rendu.dispose(); this.rendu.forceContextLoss(); }
 
   /* Éclaire doucement les parties choisies dans le devis ; rend vrai tant que la lumière change */
   eclaire(dt) {
@@ -596,7 +612,7 @@ window.Film = class Film {
     if (k < 6) this.lueur = { bard: 0, couv: 0, etan: 0, serv: 0 };   // les travaux choisis ne s'éclairent que dans le devis
     this.regle(v, k === 4, k === 5, k > 2); this.lueur = choix;
     const c = { ...a, ...(large ? { place: s.cote } : s.haut) };
-    if (s.nue) for (const o of this.lettres) o.visible = false;
+    if (s.nue) { for (const o of this.lettres) o.visible = false; this.ombres = ''; this.rendu.shadowMap.needsUpdate = true; }
     this.vise({ ...c, az: c.az + I * tour + J * 26, el: c.el - J * 5, r: c.r * (1 - I * .06 - J * .22), e: c.e + I * .7 + J * 2.4 });
     this.dessine();
   }

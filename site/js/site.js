@@ -5,6 +5,7 @@ const R = window.BESI || {}, $ = (s, d = document) => d.querySelector(s), $$ = (
 const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, etroit = matchMedia('(max-width: 760px)');
 const fil = matchMedia('(max-width: 1020px), (pointer: coarse) and (max-width: 1400px)');   // téléphone et tablette, même condition que dans site.css
+const choixFilm = new URLSearchParams(location.search).get('film') || '';   // pour les essais : ?film=3d ou ?film=images dans l'adresse
 const memoire = { lit(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, note(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* navigation privée */ } } };
 const surGithub = /\.github\.io$/.test(location.hostname);   // lien de démonstration : le devis n'y envoie rien, et la page reste hors des moteurs de recherche
 if (surGithub) { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.append(m); }
@@ -45,7 +46,10 @@ etroit.addEventListener('change', () => bascule(false));
 
 /* ------------------------------------------------------------------ ordinateur : le film suit le défilement */
 const plateau = $('#plateau'), filmEl = $('#film'), chapitres = $$('.chapitre'), textes = chapitres.map(c => $('.legende', c)), devis = $('#devis'), mots = $$('.mots span'), tete = $('#tete');
-let toile = $('#toile'), film = null, H = 1, L = 1, bornes = [], finFilm = 0, hautDevis = 0, dernierP = -1, visible = true;
+// Deux façons de montrer le bâtiment : l'album (album.js : photos et courts films déjà calculés, fluide partout) et la 3D en direct (scene.js).
+// L'ordinateur utilise l'album. La 3D ne le remplace que là où ses films ne passent pas (Safari), sur une machine puissante et après un essai chronométré.
+const racine = document.documentElement;
+let toile = $('#toile'), film = null, album = null, H = 1, L = 1, bornes = [], finFilm = 0, hautDevis = 0, dernierP = -1, visible = true, geste = 0;
 
 function mesure() {
   H = innerHeight; if (fil.matches) return;
@@ -56,7 +60,7 @@ function mesure() {
 }
 // Dans la partie devis, le bâtiment prend la place libre sous le numéro, quelle que soit la hauteur de l'écran
 function places() {
-  const P = window.Film.PLACES, [ox, , fw, max] = P[6], d = [...$('.appel').children].filter(e => e.offsetHeight).pop(), h = plateau.clientHeight;
+  const P = (window.Album || window.Film).PLACES, [ox, , fw, max] = P[6], d = [...$('.appel').children].filter(e => e.offsetHeight).pop(), h = plateau.clientHeight;
   const a = parseFloat(getComputedStyle(devis).paddingTop) + d.offsetTop + d.offsetHeight + 16, b = H - 24, f = borne((b - a) / h / .65, .2, max), e = Math.min(f, L / h * fw / 1.12);
   return [...P.slice(0, 6), [ox, (a + b) / 2 / h + .025 * e - .5, fw, f]];
 }
@@ -74,63 +78,102 @@ function position(y) {
 }
 const DECORS = [['#2f78e6', '#0f4bb0', '#052560', 66], ['#3b86f2', '#1456c4', '#062a6b', 62], ['#4a93f7', '#1a5fd0', '#083180', 38], ['#3f8bf5', '#1558c8', '#072c72', 64], ['#3f69ad', '#1a3f7e', '#071f47', 40], ['#153d90', '#08235c', '#020d27', 36], ['#2f78e6', '#0f4bb0', '#052560', 30]]
   .map(([a, b, c, x]) => [...[a, b, c].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), x]);
-function decor(p) {
-  const k = borne(Math.floor(p), 0, 5), f = borne((p - k - .2) / .6), A = DECORS[k], B = DECORS[k + 1];
-  for (let i = 0; i < 3; i++) plateau.style.setProperty('--c' + (i + 1), `rgb(${A[i].map((v, j) => Math.round(mix(v, B[i][j], f))).join()})`);
-  plateau.style.setProperty('--fx', mix(A[3], B[3], f).toFixed(1) + '%');
-  // entre deux chapitres, le nom du suivant traverse l'écran derrière le bâtiment
+const peint = (e, d) => { for (let i = 0; i < 3; i++) e.style.setProperty('--c' + (i + 1), `rgb(${d[i].join()})`); e.style.setProperty('--fx', d[3].toFixed(1) + '%'); };
+const melange = (A, B, f) => A.map((a, i) => i < 3 ? a.map((v, j) => Math.round(mix(v, B[i][j], f))) : mix(a, B[i], f));
+let fond = DECORS[0], teinte = null;   // couleurs en place, et fondu en cours
+function decor(p) { const k = borne(Math.floor(p), 0, 5); peint(plateau, fond = melange(DECORS[k], DECORS[k + 1], borne((p - k - .2) / .6))); plateau.style.setProperty('--voile', borne((p - .45) / .3) * (p > 5.9 ? 0 : 1)); }
+// avec l'album, le décor change en fondu : une seule couche devient visible, rien n'est redessiné à chaque image
+const neuf = $('.decor.neuf');
+function ambiance(k, ms, film) {
+  if (film) chronometre(film); if (sobre) ms = Math.min(ms, 240); const vers = DECORS[k]; plateau.style.setProperty('--voile', k && k < 6 ? 1 : 0);
+  if (teinte) { fond = melange(fond, teinte.vers, teinte.effect.getComputedTiming().progress || 0); teinte.cancel(); teinte = null; peint(plateau, fond); }
+  if (!ms) return peint(plateau, fond = vers);
+  peint(neuf, vers); const a = teinte = neuf.animate({ opacity: [0, 1] }, { duration: ms, easing: 'ease-in-out', fill: 'forwards' }); a.vers = vers;
+  a.onfinish = () => { peint(plateau, fond = vers); a.cancel(); teinte = null; };
+}
+// Des passages encore saccadés, deux fois de suite ? On enlève ce qui coûte : le mot géant devant le bâtiment et le long fondu du décor, puis les films eux-mêmes.
+let sobre = 0, durs = 0;
+function allege(n) { sobre = n; durs = 0; racine.dataset.sobre = n; memoire.note('besi-sobre', n); if (n > 1) album.sansFilm = true; }
+function chronometre(ms) {   // images par seconde pendant un passage
+  let n = 0, debut = 0, avant = 0, trou = 0; const pas = t => {
+    if (!debut) debut = t; else { n++; trou = Math.max(trou, t - avant); } avant = t; if (t - debut < ms) return requestAnimationFrame(pas);
+    const r = n * 1000 / (t - debut); if (trou > 500) return; durs = r < 34 ? durs + 1 : 0; if (durs > 1 && (!sobre || sobre < 2 && r < 24)) allege(sobre + 1);
+  }; requestAnimationFrame(pas);
+}
+// entre deux chapitres, le nom du suivant traverse l'écran derrière le bâtiment
+function geants(p) {
   if (!calme) mots.forEach((m, j) => {
     const i = j % 4, d = (p - (i + 1.5)) / .15, o = borne((1 - Math.abs(d)) * 3.2);
-    m.style.opacity = o.toFixed(3); if (o) m.style.transform = `translate3d(${(-50 - d * 30).toFixed(2)}%,-50%,0)`;
+    m.style.opacity = (j < 4 ? o : o * .16).toFixed(3); if (o) m.style.transform = `translate3d(${(-50 - d * 30).toFixed(2)}%,-50%,0)`;
   });
 }
+// L'album change de chapitre dès que le texte s'en va. Un tout petit retour en arrière ne compte pas comme un demi-tour.
+let sens = 1, pivot = 0;
+function chapitre(p, y) {
+  if ((y - pivot) * sens > 0) pivot = y; else if ((pivot - y) * sens > H * .06) { sens = -sens; pivot = y; }
+  return p > 5.9 ? 6 : borne(sens > 0 ? Math.ceil(p - .305) : Math.floor(p + .305), 0, 5);
+}
+// machine légère : le texte glisse un peu pendant la partie fixe, pour que la page réponde toujours au geste
+const derive = (y, { t, b, k }) => borne(y, t, b) - (k ? (t + b) / 2 : t);
 function legendes(y) {
-  for (const { t, b, k } of bornes) {
-    const e = borne((y - t + H * .2) / (H * .16)), s = borne((y - b - H * .01) / (H * .12)), l = textes[k];
-    if (k) chapitres[k].classList.toggle('la', y > t - H * .2);
-    l.style.opacity = (k ? Math.min(e, 1 - s) : 1 - s).toFixed(3); l.style.visibility = y > b + H || y < t - H ? 'hidden' : '';
+  const leger = album && !film && album.but >= 0, court = leger && refus && !calme;
+  for (const c of bornes) {
+    const { t, b, k } = c, e = borne((y - t + H * .2) / (H * .16)), s = borne((y - b - H * .01) / (H * .12)), l = textes[k];
+    // avec l'album, le texte arrive quand le bâtiment lui a laissé la place, et s'en va avec lui
+    if (k && !(leger && album.libre < 0)) chapitres[k].classList.toggle('la', y > t - H * .2 && (!leger || k === album.libre));
+    const o = leger && k !== album.but ? 0 : k ? Math.min(e, 1 - s) : 1 - s;
+    l.style.opacity = o.toFixed(3); l.style.pointerEvents = o ? '' : 'none'; l.style.visibility = y > b + H || y < t - H ? 'hidden' : ''; l.style.transform = court ? `translate3d(0,${Math.round(derive(y, c) * -.3)}px,0)` : '';
   }
 }
 
 function defile() {
-  const y = scrollY;
+  const y = scrollY; geste = performance.now();
   if (fil.matches) { tete.classList.toggle('pose', y > 24); return; }
-  const surScene = y < finFilm - 1 || y + H > hautDevis;
+  const surScene = y < finFilm - 1 || y + H > hautDevis, revient = surScene && !visible;
   tete.classList.toggle('pose', y > finFilm - 90);
   if (surScene !== visible) { visible = surScene; plateau.classList.toggle('cache', !visible); }
   if (!visible) return;
   const p = position(y);
   if (p !== dernierP) {
-    if (film) { film.cible = calme ? (p >= 5.95 ? 6 : Math.round(p) + (p > .5 ? .16 : 0)) : p; if (Math.abs(p - dernierP) > 2 || dernierP < 0 || calme) film.p = film.cible; }
-    decor(p); plateau.style.setProperty('--voile', borne((p - .45) / .3) * (p > 5.9 ? 0 : 1)); dernierP = p;
+    if (film) {
+      film.cible = p; if (Math.abs(p - dernierP) > 2 || dernierP < 0) film.p = film.cible;
+      decor(p);
+    } else if (album) album.va(chapitre(p, y), revient);
+    geants(p); dernierP = p;
   }
   legendes(y); reveille();
 }
 
-// boucle d'images : seulement quand la scène est visible
-let boucle = 0, avant = 0, dpr = 1, cadence = 16, compte = 0, debutIntro = 0, essai = null, stable = false;
+// 3D : une boucle d'images, seulement quand la scène est visible
+let boucle = 0, avant = 0, dpr = 1, cadence = 16, compte = 0, debutIntro = 0, essai = null, stable = false, calmeP = false, saute = false;
 const plafond = () => Math.min(devicePixelRatio || 1, 2, fil.matches ? 2 : Math.sqrt(8.3e6 / (L * plateau.clientHeight)));
 const cadre = () => film && !fil.matches && film.taille(L, plateau.clientHeight, dpr, places());
-// qualité adaptée à l'appareil : si les images traînent, on baisse la définition
+// téléphone et tablette : si les images traînent, on baisse la définition ; si l'appareil ne suit vraiment pas, les scènes arrivent déjà terminées
+let peine = 0;
 function adapte(ms) {
-  if (ms >= 100) return;
-  cadence += (ms - cadence) * (fil.matches ? .16 : .06); if (++compte <= (fil.matches ? 14 : 50)) return; compte = 0;
+  if (ms >= 100) { if (ms < 3000 && ++peine > 5 && choixFilm !== '3d') for (const v of vues) v.faite = true; return; }
+  cadence += (ms - cadence) * .16; if (++compte <= 14) return; compte = 0;
   if (essai && cadence < essai.cadence * .85) essai = null;   // la baisse a servi
   if (stable) return;
   if (essai && (essai.n > 1 || dpr <= .8)) { dpr = essai.dpr; essai = null; stable = true; }   // deux baisses sans effet : c'est l'appareil qui limite les images (économie d'énergie), on remonte et on n'y touche plus
   else if (cadence > 25 && dpr > .8) { essai ||= { dpr, cadence, n: 0 }; essai.n++; dpr = Math.max(.8, dpr * .82); }
   else if (cadence < 12 && dpr < plafond() * .98) dpr = Math.min(plafond(), dpr * 1.1);
-  else return;
-  cadre();
+}
+// ordinateur : on compte les images par tranches d'une demi-seconde. Deux tranches lentes de suite : on baisse la définition, puis on rend la main à l'album.
+let tranche = 0, vuesTranche = 0, lentes = 0;
+function surveille(ms) {
+  if (ms > 700) return; tranche += Math.min(ms, 80); vuesTranche++; if (tranche < 500) return;
+  lentes = tranche / vuesTranche > 23 ? lentes + 1 : 0; tranche = vuesTranche = 0; if (lentes < 2) return;
+  lentes = 0; if (dpr > 1.05) { dpr = Math.max(1, dpr * .72); cadre(); } else quitte3D();
 }
 function reveille() { if (film && !boucle && visible && !fil.matches) { avant = performance.now(); boucle = requestAnimationFrame(image); } }
 function image(t) {
   boucle = 0; if (!film || !visible || fil.matches) return;
-  const ms = Math.min(100, t - avant); avant = t;
+  if (calmeP && (saute = !saute)) { boucle = requestAnimationFrame(image); return; }   // à l'arrêt, seule la caméra respire : une image sur deux suffit
+  const ms = t - avant; avant = t;
   if (film.intro < 1) film.intro = borne((t - (debutIntro ||= t)) / 2600);
-  const bouge = film.image(ms / 1000); if (bouge) adapte(ms);
-  if (calme && !bouge) return;
-  boucle = requestAnimationFrame(image);
+  const bouge = film.image(Math.min(100, ms) / 1000); if (bouge && !calmeP && choixFilm !== '3d') surveille(ms); calmeP = !bouge && film.v.pluie < .01;
+  if (film) boucle = requestAnimationFrame(image);
 }
 
 /* ------------------------------------------------------------------ téléphone et tablette : une scène courte par métier */
@@ -152,7 +195,7 @@ function anime(t) {
   const v = enCours; if (!v || !film || !fil.matches) return;
   if (!depart) depart = avant = t;
   const u = borne((t - depart) / 1000 / window.Film.duree(v.k)), ms = t - avant; avant = t;
-  if (u < 1 && v.part > .03) { pose(v, u, dpr); if (ms) adapte(ms); requestAnimationFrame(anime); return; }
+  if (u < 1 && v.part > .03 && !v.faite) { pose(v, u, dpr); if (ms) adapte(ms); requestAnimationFrame(anime); return; }
   enCours = null; v.faite = true; photographie(v, 1); toile.remove(); v.e.classList.remove('joue'); suivant();
 }
 function suivant() {
@@ -195,53 +238,111 @@ function installe() {
   cancelAnimationFrame(boucle); boucle = 0; enCours = null;
   for (const o of [oeil, lecteur, formats]) o.disconnect();
   if (fil.matches) {
-    for (const t of textes) t.style.opacity = t.style.visibility = '';
+    for (const t of textes) t.style.opacity = t.style.visibility = t.style.transform = t.style.pointerEvents = '';
     if (film) toile.remove();
     for (const v of vues) { v.part = v.depuis = 0; v.large = getComputedStyle(v.e).position === 'absolute'; if (v.debut && !v.large) v.debut.loading = 'eager'; v.e.classList.remove('joue'); oeil.observe(v.e); formats.observe(v.e); } for (const t of textes) lecteur.observe(t);
-  } else if (film) { if (toile.parentElement !== plateau) plateau.insertBefore(toile, $('#secours')); if (vues[0].faite) film.intro = 1; film.vu = -1; }
-  mesure(); dpr = plafond(); cadre(); defile(); suivant();
+  } else if (toile.parentElement !== plateau) plateau.insertBefore(toile, $('.voile'));
+  mesure(); if (fil.matches) dpr = plafond(); cadre(); if (album && !fil.matches) album.taille(L, plateau.clientHeight, places()); defile(); suivant();
 }
-function secours() {   // pas de 3D sur cet appareil : des images fixes prennent la place
+function secours() {   // téléphone ou tablette sans 3D : des images fixes prennent la place
   film = null; toile.remove();
-  if (!fil.matches) { const i = $('#secours'); i.src = i.dataset.src; i.hidden = false; return; }
   for (const v of vues) if (v.etat < 1 && v.e.clientWidth) { const i = new Image(); i.src = v.e.dataset.secours; i.alt = ''; v.e.replaceChildren(i); v.e.classList.add('pleine'); v.etat = 1; }
 }
+const charge = src => new Promise((oui, non) => { const s = document.createElement('script'); s.src = src; s.onload = oui; s.onerror = () => non(new Error(src)); document.head.append(s); });
+const attends = ms => new Promise(r => setTimeout(r, ms));
+// Le nom de la carte graphique. Vide si le navigateur n'en utilise pas : il ferait toute la 3D avec le processeur, à deux images par seconde.
+let nomCarte = null;
+function carte() {
+  if (nomCarte === null) {
+    nomCarte = ''; const g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    if (g) { const i = g.getExtension('WEBGL_debug_renderer_info'), l = g.getExtension('WEBGL_lose_context'), n = String(g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER)); if (!/swiftshader|llvmpipe|softpipe|software|basic render/i.test(n)) nomCarte = n; if (l) l.loseContext(); }
+  }
+  return nomCarte;
+}
+// Cartes assez puissantes pour la 3D en direct. Les puces graphiques des ordinateurs de bureau courants n'en font pas partie.
+const puissante = () => /nvidia|geforce|quadro|radeon (rx|pro)|apple|arc\(tm\) [ab]\d/i.test(carte());
+// Un seul moteur 3D, partagé par les deux affichages. pause : on attend un moment calme entre deux étapes, la page ne se fige jamais.
+let moteur = null;
+const moteur3D = (pause = () => {}) => moteur ||= (async () => {
+  if (!window.Film) { await pause(); await charge('js/vendor/three.js'); await pause(); await charge('js/scene.js'); }
+  await pause(); const f = new window.Film(toile, { mobile: etroit.matches || matchMedia('(pointer: coarse)').matches, calme }); toile.addEventListener('webglcontextlost', perdu); await f.prepare(); return f;
+})().catch(e => { moteur = null; throw e; });
+function remplaceToile() { const t = toile.cloneNode(); t.classList.remove('prete'); toile.removeEventListener('webglcontextlost', perdu); toile.replaceWith(t); toile = t; }
+
+/* téléphone et tablette */
 let essais = 0;
-function perdu() {   // le téléphone a repris la mémoire graphique : les images déjà posées restent, le reste repart d'un moteur neuf
-  film = null; enCours = null; lueur = 0; const t = toile.cloneNode(); toile.replaceWith(t); toile = t; if (fil.matches) toile.remove();
-  if (essais++ < 2) setTimeout(lance, 400); else secours();
+async function telephone() {
+  try {
+    if (choixFilm === 'images' || choixFilm !== '3d' && !carte()) return secours();
+    const f = await moteur3D(); if (!fil.matches || film === f) return;
+    const vu = calme || scrollY > 200 || memoire.lit('besi-vu'); memoire.note('besi-vu', '1');
+    film = f; pretDepuis = performance.now(); film.intro = vu ? 1 : 0; vues[0].faite ||= !!vu; installe(); toile.classList.add('prete'); surligne();
+  } catch (e) { console.warn('Affichage 3D indisponible, images fixes à la place.', e); if (fil.matches) secours(); }
+}
+function perdu() {   // l'appareil a repris la mémoire graphique
+  if (!fil.matches) { if (film) quitte3D(false); else { remplaceToile(); moteur = null; } return; }
+  film = null; moteur = null; enCours = null; lueur = 0; remplaceToile(); toile.remove();   // les images déjà posées restent, le reste repart d'un moteur neuf
+  if (essais++ < 2) setTimeout(() => fil.matches && telephone(), 400); else secours();
 }
 
-const charge = src => new Promise((oui, non) => { const s = document.createElement('script'); s.src = src; s.onload = oui; s.onerror = () => non(new Error(src)); document.head.append(s); });
-async function lance() {
-  try {
-    if (!window.Film) { await charge('js/vendor/three.js'); await charge('js/scene.js'); }
-    const f = new window.Film(toile, { mobile: etroit.matches || matchMedia('(pointer: coarse)').matches, calme });
-    toile.addEventListener('webglcontextlost', perdu);
-    if (fil.matches) await f.prepare();
-    const vu = calme || scrollY > 200 || memoire.lit('besi-vu'); memoire.note('besi-vu', '1');
-    film = f; pretDepuis = performance.now(); film.intro = vu ? 1 : 0; vues[0].faite ||= !!vu; dernierP = -1; installe();
-    if (!fil.matches) { film.image(0); vues[0].faite = true; }
-    toile.classList.add('prete'); surligne(); reveille();
-  } catch (e) { console.warn('Affichage 3D indisponible, images fixes à la place.', e); secours(); }
+/* ordinateur */
+const SEMAINE = 6048e5, note3D = { lit() { try { return Date.now() - localStorage.getItem('besi-3d') < SEMAINE; } catch { return false; } }, trop() { try { localStorage.setItem('besi-3d', Date.now()); } catch { /* navigation privée */ } } };
+async function bureau() {
+  if (album) { racine.classList.add('leger'); album.taille(L, plateau.clientHeight, places()); await album.reprend(chapitre(position(scrollY), scrollY)); return passe3D(); }
+  album = new window.Album(toile, { calme, decor: ambiance, libere: () => fil.matches || legendes(scrollY) }); racine.classList.add('leger'); album.taille(L, plateau.clientHeight, places());
+  if (memoire.lit('besi-sobre')) allege(+memoire.lit('besi-sobre'));
+  const vu = calme || scrollY > 200 || memoire.lit('besi-vu'), debut = () => { dernierP = -1; defile(); }; memoire.note('besi-vu', '1'); vues[0].faite = true; surligne();
+  if (vu) debut(); else if (!album.sansFilm || refus) await album.ouvre();
+  else { await Promise.race([passe3D(true), attends(2500)]); if (!film) debut(); }   // Safari sur un Mac puissant : l'ouverture se joue en 3D
+  passe3D();
 }
+const tranquille = async () => { do await attends(120); while (!fil.matches && (performance.now() - geste < 280 || document.hidden || album && album.occupe)); };
+// La 3D se prépare sans rien montrer, seulement quand la page est au repos ; elle prend la place de l'album si l'essai est bon
+let juge = false;
+async function passe3D(ouverture = false) {
+  if (refus || juge || film || fil.matches) return; juge = true; const pause = ouverture ? () => {} : tranquille;
+  try {
+    const f = await moteur3D(pause); await pause(); if (fil.matches) return;
+    const d = choixFilm === '3d' ? plafond() : await f.juge(L, plateau.clientHeight, plafond()); if (fil.matches) return;
+    if (!d) { note3D.trop(); moteur = null; juge = 'non'; f.libere(); remplaceToile(); return; }
+    await pause(); if (fil.matches) return;
+    // même image que la photo en place : l'échange ne se voit pas. Le film rejoint ensuite la position exacte de la page.
+    const k = album.k; dpr = d; film = f; film.intro = k < 0 && ouverture ? 0 : 1; cadre(); film.p = film.cible = k < 0 ? position(scrollY) : window.Album.ARRETS[k]; film.vu = -1; film.image(0); toile.classList.add('prete');
+    for (let i = 0; i < 2; i++) { await new Promise(requestAnimationFrame); if (film !== f) return; film.image(0); }
+    album.cache(); racine.classList.remove('leger'); if (teinte) { teinte.cancel(); teinte = null; }
+    const p = position(scrollY); peint(neuf, fond); decor(p); neuf.animate({ opacity: [1, 0] }, 500); film.cible = dernierP = p; surligne(); legendes(scrollY); reveille();
+  } catch (e) { console.warn('3D indisponible, le film léger reste en place.', e); juge = 'non'; } finally { if (juge !== 'non') juge = false; }
+}
+async function quitte3D(note = true) {   // l'ordinateur ne suit plus : retour à l'album, pour cette visite et les prochaines
+  const f = film; film = null; moteur = null; juge = 'non'; if (note) note3D.trop(); cancelAnimationFrame(boucle); boucle = 0; toile.removeEventListener('webglcontextlost', perdu);
+  racine.classList.add('leger'); album.taille(L, plateau.clientHeight, places()); const k = chapitre(position(scrollY), scrollY); surligne(); await album.reprend(k);
+  await toile.animate({ opacity: [1, 0] }, { duration: note ? 260 : 1, fill: 'forwards' }).finished.catch(() => {}); f.libere(); remplaceToile();
+}
+const entre = async () => { await null; return fil.matches ? telephone() : bureau(); };   // une fois toute la page en place
 
 { // trame très fine : évite les bandes visibles dans les grands dégradés bleus
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128);
   for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 5; }
   x.putImageData(d, 0, 0); document.documentElement.style.setProperty('--trame', `url(${c.toDataURL()})`);
 }
-installe();
+// refus : pas de 3D sur cet ordinateur, l'album fait tout. Les parties fixes sont alors plus courtes (classe « court »).
+let refus = null;
+function regime() { if (fil.matches || refus !== null) return; refus = calme || choixFilm === 'images' || choixFilm !== '3d' && (window.Album.LISIBLES || note3D.lit() || !puissante()); racine.classList.toggle('court', refus); }
+regime(); installe();
 addEventListener('scroll', defile, { passive: true });
-fil.addEventListener('change', () => { installe(); if (!film) { if (window.Film) secours(); } else { toile.classList.add('prete'); surligne(); reveille(); } });
+fil.addEventListener('change', () => {
+  if (!fil.matches && film) { film = null; toile.classList.remove('prete'); }   // d'abord l'album : la 3D reviendra si l'ordinateur la suit
+  if (fil.matches && album) { album.cache(); racine.classList.remove('leger'); }
+  regime(); installe(); if (film) { toile.classList.add('prete'); surligne(); } else entre();
+});
 // au clavier, le numéro peut recevoir le focus alors que la page blanche le cache encore : on la lève
 $('.appel').addEventListener('focusin', e => { if (!fil.matches && scrollY < hautDevis - 1 && e.target.matches(':focus-visible')) scrollTo({ top: hautDevis, behavior: 'instant' }); });
-const remesure = () => { mesure(); if (film && !fil.matches) { dpr = Math.min(dpr, plafond()); cadre(); film.vu = -1; } defile(); };
+const remesure = () => { mesure(); if (fil.matches) return; if (film) { dpr = Math.min(dpr, plafond()); cadre(); film.vu = -1; } if (album) album.taille(L, plateau.clientHeight, places()); defile(); };
 new ResizeObserver(remesure).observe(plateau); new ResizeObserver(remesure).observe($('#contenu'));
 if (matchMedia('(hover: hover)').matches && !calme) addEventListener('pointermove', e => { if (film) { film.souris.x = e.clientX / innerWidth * 2 - 1; film.souris.y = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 if (document.fonts) document.fonts.ready.then(remesure);
 Promise.race([document.fonts ? document.fonts.load('700 40px Anybody') : 0, new Promise(r => setTimeout(r, 900))]).finally(() => requestAnimationFrame(() => document.body.classList.remove('attend')));
-lance();
+entre();
 
 /* ------------------------------------------------------------------ apparitions : les panneaux coulissent dans leur rail */
 if (!calme && 'IntersectionObserver' in window) {
@@ -287,7 +388,7 @@ let etape = 0;
 const surfaceM2 = v => { const m = 20 * Math.pow(500, v / 100), pas = m < 100 ? 10 : m < 1000 ? 50 : m < 3000 ? 100 : 500; return Math.round(m / pas) * pas; };
 const surfaceTexte = () => (+F.surface.value >= 100 ? 'plus de ' : '') + surfaceM2(+F.surface.value).toLocaleString('fr-FR') + '\u00a0m²';
 function surligne() {
-  const v = $$('[name=travaux]:checked', F).map(e => e.dataset.vue); if (film) { film.choix = v.length ? v : null; fil.matches ? eclaire() : reveille(); }
+  const v = $$('[name=travaux]:checked', F).map(e => e.dataset.vue); if (album) album.choisis(v); if (film) { film.choix = v.length ? v : null; fil.matches ? eclaire() : reveille(); }
 }
 const litSurface = () => { $('#surface-lue').textContent = surfaceTexte(); F.surface.style.setProperty('--s', F.surface.value + '%'); F.surface.setAttribute('aria-valuetext', surfaceTexte()); };
 const erreur = (champ, oui) => { const e = champ.parentElement.querySelector('.erreur') || champ.closest('fieldset').querySelector('.erreur'); if (e) e.hidden = !oui; if (champ.type !== 'checkbox') { oui ? champ.setAttribute('aria-invalid', 'true') : champ.removeAttribute('aria-invalid'); } return !oui; };
@@ -320,7 +421,7 @@ const valeurs = () => ({ travaux: $$('[name=travaux]:checked', F).map(e => e.val
 const garde = () => memoire.note('besi-devis', JSON.stringify({ etape: Math.min(etape, 2), v: valeurs(), photos: photos.length }));
 
 /* photos du client : réduites sur son appareil (envoi rapide, sans le lieu de la prise de vue), puis jointes au mail */
-const MAX_PHOTOS = 6, album = $('#vignettes'), entree = $('#photos'), photos = [];
+const MAX_PHOTOS = 6, vignettes = $('#vignettes'), entree = $('#photos'), photos = [];
 let atelier = Promise.resolve();   // elles se préparent une par une, pour ne pas saturer un téléphone
 const pl = (n, un, des) => n > 1 ? des : un;
 const ditPhotos = t => { const e = $('.photos .erreur', F); e.textContent = t; e.hidden = !t; };
@@ -337,7 +438,7 @@ async function reduit(f) {
   } finally { URL.revokeObjectURL(u); }
 }
 function comptePhotos() {
-  const n = photos.length; $('#nb-photos').textContent = n ? `${n} sur ${MAX_PHOTOS}` : ''; album.lastElementChild.hidden = n >= MAX_PHOTOS;
+  const n = photos.length; $('#nb-photos').textContent = n ? `${n} sur ${MAX_PHOTOS}` : ''; vignettes.lastElementChild.hidden = n >= MAX_PHOTOS;
   photos.forEach((p, i) => { p.toile.setAttribute('aria-label', `Photo ${i + 1}`); p.croix.setAttribute('aria-label', `Retirer la photo ${i + 1}`); });
 }
 function retirePhoto(p) {
@@ -350,7 +451,7 @@ function ajoutePhotos(fichiers) {
   for (const f of fichiers.slice(0, place)) {
     const p = { boite: document.createElement('div'), toile: document.createElement('canvas'), croix: document.createElement('button'), jpeg: null };
     p.boite.className = 'vignette attend'; p.toile.setAttribute('role', 'img'); p.croix.type = 'button'; p.croix.onclick = () => { ditPhotos(''); retirePhoto(p); };
-    p.boite.append(p.toile, p.croix); album.insertBefore(p.boite, album.lastElementChild); photos.push(p);
+    p.boite.append(p.toile, p.croix); vignettes.insertBefore(p.boite, vignettes.lastElementChild); photos.push(p);
     atelier = atelier.then(async () => {
       if (!photos.includes(p)) return;   // retirée avant d'être prête
       try {
