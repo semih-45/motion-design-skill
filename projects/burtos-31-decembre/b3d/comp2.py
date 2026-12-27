@@ -128,23 +128,8 @@ class ShotF(Base):
             h=fxF.heads(b); a=np.radians(78); fw_=np.array([np.sin(a),-np.cos(a),0]); r_=np.array([np.cos(a),np.sin(a),0])
             for sx in (-1,1):
                 p=np.array([*fxF.CAR,5.0])+(fw_*2.15+r_*sx*.56)*1.18+np.array([0,0,.66*1.18]); s.glow(GL,cam,p,.028,(1,.62,.25),1.5*h,e); s.glow(GL,cam,p,.12,(1,.55,.20),.22*h,e)
-    def chut(s,b,x,Z,cam,W,H):
-        """« CHUT... » projeté en lumière sur les pavés, un point à chaque appel de phares"""
-        if not 46.5<=b<47.93: return x
-        if not hasattr(s,'gp'):
-            o=choreo.at(s.C,47.8); c_=Cam(o,1080,1920); pt=lambda x_,y_:(lambda r:o['cam']+r*(fxF.ZS-o['cam'][2])/r[2])(np.array([(x_-540)/c_.f,-(y_-960)/c_.f,-1.])@o['R'].T)
-            s.gp=np.array([pt(205,1392),pt(885,1392),pt(955,1625),pt(125,1625)]); s.tx={}
-        n=0 if b<47.0 else 1 if b<47.25 else 2 if b<47.5 else 3
-        if n not in s.tx:
-            w,h=1000,920; m=np.zeros((h+400,w+400,4),np.uint8); c=skia.Canvas(m); fo=skia.Font(skia.Typeface.MakeFromFile(W0+'../fonts/LuckiestGuy-Regular.ttf'),330); p=skia.Paint(AntiAlias=True,Color=0xFFFFFFFF); t='CHUT'; q=fo.measureText(t+'...'); k=940/q; c.save(); c.translate(230,200+h*.93); c.scale(k,k*2.35); c.drawString(t+'.'*n,0,0,fo,p); c.restore(); g=m[...,3].astype(np.float32)/255; s.tx[n]=cv2.GaussianBlur(g,(0,0),3.)+.22*cv2.GaussianBlur(g,(0,0),26.)
-        T=s.tx[n]; X,Y,D_=cam.proj(s.gp)
-        if D_.min()<.3: return x
-        L=cv2.warpPerspective(T,cv2.getPerspectiveTransform(np.float32([(200,200),(1200,200),(1200,1120),(200,1120)]),np.stack([X,Y],1).astype(np.float32)),(W,H),flags=cv2.INTER_LINEAR)
-        r=cam.rays(W//2,H//2); dz=(fxF.ZS-cam.c[2])/np.minimum(r[...,2],-1e-4); ok=(np.abs(cv2.resize(Z,(W//2,H//2),interpolation=cv2.INTER_NEAREST)-dz)<.35+.02*dz).astype(np.float32); L=L*cv2.resize(cv2.GaussianBlur(ok,(0,0),1.),(W,H))
-        l=x@np.array([.3,.59,.11],np.float32); tx=np.clip(l/(cv2.GaussianBlur(l,(0,0),H*.012)+.002),.35,2.2); I=(.30+.55*min(1.2,float(fxF.heads(b))))*min(1.,(b-46.5)/.04)*(1 if b<47.75 else .5+.5*np.sin(b*150)**2)
-        return x+(L*tx*I)[...,None]*rgbL(1.0,.66,.27)
     def light(s,f,x,Z,cam,W,H,d):
-        b=f/30/B; x=s.chut(b,x,Z,cam,W,H)
+        b=f/30/B
         for t,k,q in ((38.0,.16,(1,.85,.6)),(39.95,.22,(1,.72,.35)),(41.0,.10,(1,.72,.35)),(48.0,.15,(1,.78,.46))): x=flash(x,k*np.exp(-(b-t)/.08),q) if b>=t else x
         return x
     def gr(s,f):

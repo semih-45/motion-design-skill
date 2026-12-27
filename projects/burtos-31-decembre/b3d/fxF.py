@@ -14,6 +14,7 @@ class Spray:
         if a<=0 or a>s.L.max(): return None
         m=a<s.L; a_=np.full(m.sum(),a); p0=fx.pos(s.x[m],s.v[m],s.k[m],s.g[m],a_); p1=fx.pos(s.x[m],s.v[m],s.k[m],s.g[m],np.maximum(a_-.03,0)); f=1-a/s.L[m]; u=(1-f)[:,None]; c=(fx.WH*1.2*(1-u)**4+s.col[m]*(1-(1-u)**4))*(f**.8*s.br[m])[:,None]; ok=p0[:,2]>ZS+.03; return p0[ok],p1[ok],c[ok],np.full(ok.sum(),.8)
 VAN=(-.80,184.0); P207=(1.95,187.8); CAR=(-2.0,222.0)
+CHUT=(48.0,48.5,48.75,49.0); CQ,CZ,CX,CGAP=1.88,8.22,.16,.10     # « CHUT » puis ses trois points : moments, taille, hauteur, décalage, écart
 GERB=((-6.4,219.6),(-5.6,227.0),(1.9,227.4),(2.9,221.2))
 def show():
     b=lambda x:x*B; L=[]

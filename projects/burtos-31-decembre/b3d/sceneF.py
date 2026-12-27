@@ -63,8 +63,10 @@ for o in append(W+'/ph/mod/covered_car/covered_car.blend'):
         nt.links.new(g.m('MULTIPLY',gs,hv.outputs[0]),P_.inputs['Emission Strength']); P_.inputs['Emission Color'].default_value=(1,.62,.22,1); mt.cycles.emission_sampling='NONE'; HL=hv
 A3=math.radians(78); O1,O2=ombre(low(V1),'o1'),ombre(low(V2),'o2'); xx,yy=np.meshgrid(np.linspace(-.86,.86,12),np.linspace(-2.1,2.05,24)); O3=ombre(np.stack([xx.ravel(),yy.ravel()],1),'o3')
 # ---- titres
-T1=glyph('LA 3ÈME',1,.34,neon=.016); T2=glyph('EST CACHÉE',1,.30,mat='t_jaune',neon=0,bev=.03); az3=math.radians(25)
-for t_,w_,mx in ((T1,5.5,2.9),(T2,5.6,2.2)): t_['q']=min(mx,w_/t_['w'])
+CH=[glyph('CHUT',1,.34,neon=.016)]+[glyph('.',1,.17,neon=.014) for _ in range(3)]; az3=math.radians(25)      # un seul mot, puis ses trois points
+for j,e in enumerate(CH): e['q']=1.2 if j else 1.
+x_=-(sum(e['w']*e['q'] for e in CH)+3*fxF.CGAP)/2
+for e in CH: e['dx']=x_+e['w']*e['q']/2; x_+=e['w']*e['q']+fxF.CGAP
 # ---- lumières
 def rig(L,col):
     for l_ in L: l_.light_linking.receiver_collection=col
@@ -100,14 +102,14 @@ def pose(b,g_):
     if 47.0<b<48: ry+=.9*math.sin(b*62)*(b-47); z+=.02*abs(math.sin(b*48))*(b-47)
     key(O3,g_,(*CAR,ZS+.014),(0,0,A3),K3); O3['h']=z
     key(E3,g_,(*CAR,ZS+z),(math.radians(ry*.5),math.radians(ry),A3),K3)
-    for t_,t0,z in ((T1,48.0,9.55),(T2,48.5,7.55)):
-        k=spring((b-t0)*BT,2.3,7.5); q=t_['q']; key(t_,g_,(CAR[0]-.02-t_['cx']*q*math.cos(az3),CAR[1]-.25-t_['cx']*q*math.sin(az3),z+.05*math.sin(b*2.2+z)),(pi/2+math.radians(3),0,az3+math.radians(-55*(1-min(1,max(0,k))))),q*max(.001,k))
+    for j,(e,t0) in enumerate(zip(CH,fxF.CHUT)):
+        k=spring((b-t0)*BT,2.3,7.5); o_=fxF.CX+fxF.CQ*(e['dx']-e['cx']*e['q']*k); key(e,g_,(CAR[0]+o_*math.cos(az3),CAR[1]-.25+o_*math.sin(az3),fxF.CZ+.05*math.sin(b*2.2)),(pi/2+math.radians(3),0,az3+(math.radians(-55*(1-min(1,max(0,k)))) if j==0 else 0)),fxF.CQ*e['q']*max(.001,k))
 def after(b,f,t):
     city(fxF.dim(b),0); p_=f'{W}/car/led/{min(max(f,649),784):05d}.png'
     if LIM.filepath!=p_: LIM.filepath=p_; LIM.reload()
     vis(V1,b>39.95); vis(V2,b>40.45); vis(RG[0],40.5<b<41.6); vis(RG[1],41.0<b<42.1); vis(RG[2],48.0<b<49.3); vis(E3,b>43.9); vis(O1,b>40.1); vis(O2,b>40.6); vis(O3,b>43.9)
     for o_ in (O1,O2,O3): k_=math.exp(-o_['h']/.9); o_.color=(k_,k_,k_,1)
-    vis(T1,b>48.0); vis(T2,b>48.5)
+    for e,t0 in zip(CH,fxF.CHUT): vis(e,b>t0)
     k=1 if b<42 else 0; c_=LUM.get(str(min(max(f,649),784)),[0,0,0]); l_=max(c_)+1e-6; SCR.data.color=tuple(max(.02,q/l_) for q in c_); SCR.data.energy=5200*l_; SCR.hide_render=bool(b>46 or l_<.004)
     for l_ in (KEY,K2,RIM): l_.hide_render=not(39.9<b<42)
     N1.hide_render=N2.hide_render=not(43.9<b<48)

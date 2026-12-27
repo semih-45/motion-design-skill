@@ -4,6 +4,11 @@ W='/work/burtos/'; B=.569925; LW,LH=1080,1920
 TF=lambda n:skia.Typeface.MakeFromFile(W+'fonts/'+n); LG='LuckiestGuy-Regular.ttf'
 def ease(x): x=float(np.clip(x,0,1)); return x*x*(3-2*x)
 def spring(x,f=2.2,d=7.): return 0. if x<=0 else 1-np.exp(-d*x)*np.cos(2*np.pi*f*x)
+POINTS=(42.75,43.0,43.25)                                # arrivée des trois points
+def rond(x,cx,cy,r,col):
+    """disque net posé sur l'image"""
+    if r<=.5: return x
+    yy,xx=np.ogrid[:LH,:LW]; m=np.clip(r-np.hypot(xx-cx,yy-cy)+.5,0,1).astype(np.float32)[...,None]; return x*(1-m)+np.array(col,np.float32)*m
 def rays(t,c0,c1,cx=540,cy=900,n=16,sp=.35):
     yy,xx=np.mgrid[:LH//2,:LW//2].astype(np.float32)*2; a=np.arctan2(yy-cy,xx-cx)+t*sp; r=np.hypot(xx-cx,yy-cy)/1100; m=np.clip(np.sin(a*n)*7,-1,1)*.5+.5; g=np.clip(1.15-r*.85,.12,1.2)[...,None]; x=(np.array(c0)*(1-m[...,None])+np.array(c1)*m[...,None])*g; return cv2.resize(x.astype(np.float32),(LW,LH),interpolation=cv2.INTER_LINEAR)
 def text(img,L):
@@ -46,8 +51,10 @@ def led(f):
         u=b-40.98; k1=spring((b-40.9)*B); k2=spring((b-41.4)*B); L=[('2',840,540,500,k1,-5*(1-min(1,k1)),(16,10,12),(255,255,255),40,1),('VOITURES',188,540,985,k1,0,(16,10,12),None,0,1),('EN LIVRAISON',128,540,1175,k2,0,(16,10,12),None,0,1)]; x=text(x,L)
     elif b<44.12:
         r=np.random.default_rng(f); fl=1.0 if b>42.75 else float(r.random()<.35+.5*(b-42)); x=np.zeros((LH,LW,3),np.float32)+np.array([6,3,9]); 
-        L=[('TU CROIS',214,540,560,1,0,(255,240,215),None,0,fl*(b>42.10)),("QU'ON EN A",178,540,800,1,0,(255,240,215),None,0,fl*(b>42.35)),('QUE 2 ?',298,540,1100,1+.06*np.sin(b*9),-3,(255,46,24),None,0,(b>42.75)*(1. if r.random()>.06 else .3))]
-        x=text(x,L); gl=cv2.GaussianBlur(cv2.resize(x,(270,480),interpolation=cv2.INTER_AREA),(0,0),9); x=x+cv2.resize(gl,(LW,LH))*.75; x=x*(1-ease((b-43.88)/.22))
+        L=[('TU CROIS',214,540,560,1,0,(255,240,215),None,0,fl*(b>42.10)),("QU'ON EN A",178,540,800,1,0,(255,240,215),None,0,fl*(b>42.35))]; r.random()
+        x=text(x,L)
+        for i,t0 in enumerate(POINTS): x=rond(x,540+(i-1)*180,1070,52*spring((b-t0)*B,2.6,10),(255,46,24))      # points de suspension, un par un
+        gl=cv2.GaussianBlur(cv2.resize(x,(270,480),interpolation=cv2.INTER_AREA),(0,0),9); x=x+cv2.resize(gl,(LW,LH))*.75; x=x*(1-ease((b-43.88)/.22))
         if b<42.35 or 43.80<b<44.12:                              # parasites
             for i in range(7): y=r.integers(0,LH-90); h=r.integers(12,90); x[y:y+h]=np.roll(x[y:y+h],int(r.integers(-160,160)),1)+np.array(r.uniform(0,60,3))*(r.random()<.4)
     elif b<45.75:                                            # la flèche qui emmène la caméra derrière l'écran
