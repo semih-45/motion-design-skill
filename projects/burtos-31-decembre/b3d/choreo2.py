@@ -16,18 +16,32 @@ def B():
 # ------------------------------------------------ D : on contourne les 8 produits officiels
 from prod2 import *
 def D():
-    cam={};tgt={};roll={};amp={}
-    for i,(x,y) in enumerate(PD):
-        s=SG[i]; t0=T0[i]; bu=i<NB; H_=haut(i); nl=TIT*len(NAMES[i])+.55; zc=ZP+LEV+H_*.5; m=(.55+sommet(i)+nl)/2
-        K=[(0,7,10.9,zc+.6),(.24,13,9.7,zc+.25),(1.21,39,9.1,zc+.1)] if bu else [(0,7,9.8,zc+1.1),(.20,13,8.7,zc+.95),(.74,38,8.2,zc+.8)]
-        if i==0: K=[(0,3,6.2,9.3),(.30,13,9.7,zc+.25),(1.21,39,9.1,zc+.1)]
-        for t,a,r,z in K: a=np.radians(a*s); cam[t0+t+(.03 if i and t==0 else 0)]=(x+r*np.sin(a),y-r*np.cos(a),z)
-        if i==0: tgt[24]=(x,y,ZP+H_-.6); tgt[24.06]=(x,y,ZP+H_-.8); tgt[24.30]=(x,y,m)
-        else: tgt[t0+.05]=(x,y,m)
-        tgt[t0+K[-1][0]]=(x,y,m); roll[t0+.05]=-2.4*s; roll[t0+K[-1][0]]=1.8*s; amp[t0]=.10; amp[t0+.05]=.38; amp[t0+.32]=.05; amp[t0+K[-1][0]]=.05
-    amp[24]=.02; amp[24.05]=.03; x,y=PD[-1]; a=np.radians(56*SG[-1]); cam[34.2]=(x+7.8*np.sin(a),y-7.8*np.cos(a),4.4); tgt[34.2]=(x,y,m)
-    shot('D',cam,tgt,roll,{24:24,34.3:24},dict(sorted(amp.items())),smc=.045,smt=.036,sma=.03)
-    import tenue; tenue.refaire('choreo_D.npz','choreo_D.npz'); return dict(np.load('choreo_D.npz'))   # passages plus courts entre les produits
+    """un produit par temps : arrivée en filé, recul au moment du choc, plongée vers le produit en le contournant, second choc au demi-temps ; puis la rafale"""
+    sm=lambda x:(lambda t:t*t*(3-2*t))(min(1.,max(0.,x)))
+    PC=lambda d:P(np.array(sorted(d),float),np.array([d[k] for k in sorted(d)],float),extrapolate=True)
+    Rb=PC({-.3:9.0,0:9.0,.13:10.55,.47:9.5,.56:9.75,.80:8.75,1.1:7.9}); Rt=PC({-.3:7.9,0:7.9,.12:9.0,.47:8.35,.56:8.6,.80:7.85,1.1:7.2}); R0=PC({-.3:6.2,0:6.2,.16:10.4,.47:9.5,.56:9.75,.80:8.75,1.1:7.9})
+    Zb=PC({-.3:3.5,0:3.5,.2:4.1,.8:5.2,1.1:5.4}); Zt=PC({-.3:2.7,0:2.7,.2:3.0,.8:3.7,1.1:3.8}); Z0=PC({-.3:8.9,0:8.9,.16:5.2,.8:5.2,1.1:5.4}); Af=PC({-.3:-3,0:4,.45:27,.80:47,1.1:60})
+    def plan(i,u):
+        s=SG[i]; x,y=PD[i]; bu=i<NB; a=np.radians(float(Af(u))*s); r=float((R0 if i==0 else Rb if bu else Rt)(u)); z=float((Z0 if i==0 else Zb if bu else Zt)(u)); m=(.55+sommet(i)+NOMZ[i]+NOMH[i]*(1+1.30*(len(NAMES[i])-1))+.25)/2
+        return np.array([x+r*np.sin(a),y-r*np.cos(a),z]),np.array([x,y,m-(1.3 if bu else .5)*(1-sm(u/.20))])
+    Ar=PC({31.7:-40,32:-36,33:6,34:46,34.3:56}); Rr=PC({31.7:9.6,32:9.6,32.9:9.0,33.1:8.8,34:7.0,34.3:6.4}); Zr=PC({31.7:4.4,32:4.4,33:4.9,34:3.9,34.3:3.7}); Tr=PC({31.7:5.3,32:5.3,32.95:5.2,33.15:4.35,34:4.2,34.3:4.2})
+    def raf(b): x,y=PD[-1]; a=np.radians(float(Ar(b))); r=float(Rr(b)); return np.array([x+r*np.sin(a),y-r*np.cos(a),float(Zr(b))]),np.array([x,y,float(Tr(b))])
+    cam={};tgt={};roll={};amp={};lens={}; W_=.79                                                             # W_ : départ du filé vers le produit suivant
+    for b in np.arange(23.8,34.31,.02):
+        i=int(np.clip(np.floor(b),24,31))-24; u=b-T0[i]
+        if b>=RC0: c,t=raf(b)
+        elif u<W_: c,t=plan(i,u)
+        else:
+            k=sm((u-W_)/(1-W_)); A=plan(i,u); Z=plan(i+1,u-1) if i<7 else raf(b); c,t=(p_*(1-k)+q_*k for p_,q_ in zip(A,Z))
+        cam[round(float(b),4)]=tuple(c); tgt[round(float(b),4)]=tuple(t)
+    for i,t0 in enumerate(T0):
+        s=SG[i]; roll[t0-.02]=-6.*s if i else -2.; roll[t0+.22]=1.2*s; roll[t0+.80]=4.2*s
+        for q,v in ((-.03,.30),(.015,2.7),(.12,1.0),(.30,.18),(.485,.14),(.52,1.5),(.62,.5),(.74,.16)): amp[t0+q]=v
+        for q,v in ((-.05,22.3),(.03,22.3),(.13,25.2),(.42,24.0),(.49,24.0),(.555,25.9),(.80,23.6)): lens[t0+q]=v
+    for k in range(8): b=RC0+k*RCP; amp[b-.02]=.5; amp[b+.015]=1.7+.12*k; amp[b+.11]=.6; lens[b]=23.2+.25*k; lens[b+.07]=24.8+.35*k
+    roll[31.98]=5.; roll[32.4]=-2.5; roll[33.2]=3.; roll[34.2]=-5.; amp[34.2]=.8; lens[34.2]=26.
+    b0,b1=SC['D']; b=np.arange(b0-.2,b1+.3,1/(HZ*BEAT)); c=track(cam,b,.020); T=track(tgt,b,.020); v=T-c; yaw=np.degrees(np.unwrap(np.arctan2(v[:,0],v[:,1]))); pit=np.degrees(np.arctan2(v[:,2],np.hypot(v[:,0],v[:,1]))); yaw,pit=(gf(x,.014*HZ,mode='nearest') for x in (yaw,pit))
+    a=track(dict(sorted(amp.items())),b,.007); r=track(dict(sorted(roll.items())),b,.035)+a*.34*shake(b,13,12.); yaw+=a*.42*shake(b,11,12.); pit+=a*.50*shake(b,12,12.); L=track(dict(sorted(lens.items())),b,.014); d=dict(b=b,cam=c,R=look(yaw,pit,r),lens=L); np.savez('choreo_D.npz',**d); return d
 # ------------------------------------------------ E : livraison dès 18h, précommande (la cale)
 def E():
     cam={34:(16.6,-15.6,2.0),34.4:(16.2,-14.9,2.1),35.9:(14.9,-14.3,2.5),36.15:(14.5,-14.3,2.55),37.6:(13.2,-14.2,2.9),38:(12.4,-12.6,3.6),38.3:(11.5,-9,4.6)}

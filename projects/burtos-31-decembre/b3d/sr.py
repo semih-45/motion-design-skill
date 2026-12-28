@@ -1,6 +1,7 @@
 """agrandissement intelligent x4 (réseau compact) de l'image 3D, en tons mappés, avant les étincelles"""
 import torch,numpy as np,cv2,os; from spandrel import ModelLoader
 torch.set_grad_enabled(False); _m={}
+BF16=any(k in open('/proc/cpuinfo').read() for k in ('amx_bf16','avx512_bf16')) if os.path.exists('/proc/cpuinfo') else False      # sans ces instructions, le calcul en bf16 est 4 fois plus lent que le calcul normal
 W0='/work/burtos/'
 def net(p='realesr-general-x4v3'):
     if p not in _m: _m[p]=ModelLoader().load_from_file(f'{W0}models/{p}.pth').model.eval().to(memory_format=torch.channels_last)
@@ -11,7 +12,7 @@ def x4(img,p='realesr-general-x4v3',T=240,P=24):
     for a in range(0,H,T):
         for b in range(0,W,T):
             y0,y1,x0,x1=max(0,a-P),min(H,a+T+P),max(0,b-P),min(W,b+T+P)
-            with torch.autocast('cpu',dtype=torch.bfloat16): r=m(x[:,:,y0:y1,x0:x1].contiguous(memory_format=torch.channels_last))
+            with torch.autocast('cpu',dtype=torch.bfloat16,enabled=BF16): r=m(x[:,:,y0:y1,x0:x1].contiguous(memory_format=torch.channels_last))
             h,w=min(T,H-a),min(T,W-b); o[a*4:(a+h)*4,b*4:(b+w)*4]=r[0,:,(a-y0)*4:(a-y0+h)*4,(b-x0)*4:(b-x0+w)*4].float().permute(1,2,0).numpy()
     return o
 def agrandir(x,W,H,mix=1.,p='realesr-general-x4v3'):

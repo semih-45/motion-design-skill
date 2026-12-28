@@ -6,4 +6,5 @@ def one(a):
 if __name__=='__main__':
     o,d,W,n=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]); fs=[int(x) for x in sys.argv[5].split(',')]
     with PE(3) as ex: im=list(ex.map(one,[(d,f,W,sys.argv[6]) for f in fs]))
+    im+=[np.zeros_like(im[0])]*((-len(im))%n)                        # dernière ligne complétée
     cv2.imwrite(o,np.vstack([np.hstack(im[i:i+n]) for i in range(0,len(im),n)]))

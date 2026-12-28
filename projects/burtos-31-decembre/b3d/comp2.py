@@ -83,8 +83,8 @@ class ShotD(Base):
         b=f/30/B; x=flash(x,.42*np.exp(-max(0,b-24)/.12),(1,.60,.25)) if b>=23.96 else x; k=float(ease(1-(b-24)/.40)); x=x*(rgbL(1,1,1)*(1-k)+rgbL(1.45,1.02,.66)*k)
         from prod2 import T0
         for t in T0[1:]:
-            q=b-t
-            if 0<=q<.4: x=flash(x,.06*np.exp(-q/.06),(1,.75,.4))
+            q=b-t; x=x*(1-.24*float(np.exp(-((q+.165)/.075)**2)))              # la lumière baisse un instant pendant le passage flou : pas d'éclair de plus, et le coup ressort mieux
+            if 0<=q<.4: x=flash(x,.04*np.exp(-q/.07),(1,.78,.45))
         return x
     def gr(s,f): return dict(ex=1.45,sat=1.12)
     def post(s,f,y,W,H,cam):

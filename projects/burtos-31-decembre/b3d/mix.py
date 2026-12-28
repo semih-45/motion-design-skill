@@ -33,6 +33,13 @@ class Bus:
         if o<0: x=x[-o:]; o=0
         x=x[:len(s.x)-o]; p=(pan+1)*np.pi/4; s.x[o:o+len(x)]+=x*g*np.array([np.cos(p),np.sin(p)])*2**.5
         if duck: n=int(.42*SR); e=1-duck*np.exp(-np.arange(n)/(.13*SR)); q=s.dk[o:o+n]; s.dk[o:o+n]=np.minimum(q,e[:len(q)])
+    def hache(s,b0,b1,pas,creux=.3):
+        """la musique est hachée : elle s'efface juste avant chaque coup, pour qu'il claque"""
+        n=int(T(pas)*SR); e=np.interp(np.linspace(0,1,n),[0,.45,.70,.96,1.],[1.,.95,creux,creux,1.])
+        for b in np.arange(b0,b1-1e-6,pas): o=int(T(b)*SR); s.dk[o:o+n]=np.minimum(s.dk[o:o+n],e)
+def punch(g=.9,f=150):
+    """coup sec et court, pour les rafales"""
+    d=.13; t=tt(d); x=glide(f,50,d,.35)*np.exp(-t/.042)*1.2+hp(noise(d),2200)*np.exp(-t/.005)*.9+bp(noise(d),220,1100)*np.exp(-t/.020)*.9; return st(fade(norm(sat(x,2.2),g),.0004,.02))
 def splash(g=.5,f=900):
     d=.42; t=tt(d); x=sweepbp(noise(d),4200,f,.8)*np.exp(-t/.10)*(1-np.exp(-t/.004))+glide(260,620,d,.5)*np.exp(-t/.035)*.35; return rev(norm(x,g),IR_ROOM,.35)
 def jet(d,g=.6):
@@ -129,13 +136,21 @@ def sceneB(B):
     shells(B,'B',fxB.show(),16.05,23.9)
 def sceneD(B):
     import fxD
+    from prod2 import T0,NB,AC,RC0,RCP
     B.add(24,boom(2.4),.95,0,.50); B.add(24,subdrop(1.2,.8),.65); B.add(24.05,sizzle(T(9.7),.22),1.)
-    from prod2 import T0,NB
-    for i,b in enumerate(T0):                              # un produit par arrivée de caméra
+    for i,b in enumerate(T0):                              # un produit par temps : le filé, le choc, les étages qui sautent, le nom qui se plaque, le second coup
         sg=1 if i%2 else -1
-        if i: B.add(b-.32,whoosh(.27,420,4600,.62,sg),.85)
-        B.add(b+.02,impact(.92,(132,146,152,138)[i%4]),1.,.10*sg,.33); B.add(b+.05,crackle(.45,220,.48),.5,.12*sg); B.add(b+.10,pop(GM[(i*3)%8]/4,.4),.55,.2*sg)
-        if i<NB: B.add(b+1.0,impact(.45,170),.55,0,.18)
+        if i: B.add(b-.30,whoosh(.24,420,5200,.70,sg),.95)
+        B.add(b+.005,impact(1.,(118,126,122,130)[i%4]),1.25,.08*sg,.42); B.add(b+.01,boom(.75,.55),.42,0,.10); B.add(b+.03,crackle(.55,230,.52),.62,.15*sg)
+        if i<NB:
+            for q in range(5): B.add(b+.045+.040*q,pop(262+58*q,.34),.55,.5*sg*(q/4-.5))
+        else: B.add(b+.0,bag(.72,112+8*(i-NB)),.75,.12*sg)
+        B.add(b+.17,impact(.42,300),.55,.10*sg); B.add(b+.16,pop(GM[(i*3)%8]/4,.4),.55,.2*sg)
+        B.add(b+AC-.07,whoosh(.10,900,5600,.40,-sg),.55); B.add(b+AC,impact(.72,172),.85,-.12*sg,.24); B.add(b+AC+.02,crackle(.28,210,.42),.40,-.15*sg)
+    B.add(31.70,whoosh(.24,420,5200,.70,1),.95); B.add(RC0,riser(T(1.95),220,9000),.34); B.hache(RC0,34.,RCP,.28)
+    for k in range(8):                                     # la rafale : huit coups secs en doubles croches, de plus en plus haut
+        b=RC0+k*RCP; sg=1 if k%2 else -1; B.add(b,punch(1.,150+13*k),1.45,.25*sg); B.add(b,pop(GM[k]/4,.5),.62,.35*sg)
+        if k%4==0: B.add(b,impact(.95,120),.9,0,.25)
     shells(B,'D',fxD.show(),24,34,.8)
 def sceneE(B):
     import fxE
@@ -206,4 +221,7 @@ def build(end,scenes,out,gm=1.0):
     B=Bus(N); [s(B) for s in scenes]; w=B.x[:N]; y=m*gm*.72*B.dk[:N,None]+glue(w*.78)*.74; f=int(.02*SR); y[:f]*=np.linspace(0,1,f)[:,None]; y=master(y); sf.write(out,y,SR,subtype='PCM_24'); return y
 ALL=[sceneA,sceneB,sceneD,sceneE,sceneF,sceneH,sceneI]
 if __name__=='__main__':
-    import time; t0=time.time(); y=build(60,ALL,W0+'audio/film.wav'); import subprocess; print('durée',len(y)/SR,'calcul',round(time.time()-t0,1),'s'); print(subprocess.run(['ffmpeg','-hide_banner','-i',W0+'audio/film.wav','-af','ebur128=peak=true','-f','null','-'],capture_output=True,text=True).stderr[-420:])
+    import time; t0=time.time(); y=build(60,ALL,W0+'audio/film.wav')
+    if len(sys.argv)>4 and sys.argv[1]=='garder':          # mix.py garder ancien.wav b0 b1 : seul le passage b0-b1 change, le reste de la bande-son est repris tel quel
+        r,_=sf.read(sys.argv[2]); b0,b1=float(sys.argv[3]),float(sys.argv[4]); w=curve([(0,0),(b0,0),(b0+.3,1),(b1-.4,1),(b1,0),(60,0)],len(y))[:,None]; y=r[:len(y)]*(1-w)+y*w; sf.write(W0+'audio/film.wav',y,SR,subtype='PCM_24')
+    import subprocess; print('durée',len(y)/SR,'calcul',round(time.time()-t0,1),'s'); print(subprocess.run(['ffmpeg','-hide_banner','-i',W0+'audio/film.wav','-af','ebur128=peak=true','-f','null','-'],capture_output=True,text=True).stderr[-420:])
