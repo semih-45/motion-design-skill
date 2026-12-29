@@ -130,7 +130,7 @@ class ShotF(Base):
                 p=np.array([*fxF.CAR,5.0])+(fw_*2.15+r_*sx*.56)*1.18+np.array([0,0,.66*1.18]); s.glow(GL,cam,p,.028,(1,.62,.25),1.5*h,e); s.glow(GL,cam,p,.12,(1,.55,.20),.22*h,e)
     def light(s,f,x,Z,cam,W,H,d):
         b=f/30/B
-        for t,k,q in ((38.0,.16,(1,.85,.6)),(39.95,.22,(1,.72,.35)),(41.0,.10,(1,.72,.35)),(48.0+fxF.DEC,.15,(1,.78,.46))): x=flash(x,k*np.exp(-(b-t)/.08),q) if b>=t else x
+        for t,k,q in ((38.0,.16,(1,.85,.6)),(39.95,.22,(1,.72,.35)),(41.0,.10,(1,.72,.35)),(48.0,.15,(1,.78,.46))): x=flash(x,k*np.exp(-(b-t)/.08),q) if b>=t else x
         return x
     def gr(s,f):
         b=fxF.I(f/30/B); k=float(ease((b-45.6)/.7)) if b<48 else 0.; return dict(ex=1.5*(1+1.75*k),sat=1.10)      # dans le noir : l'œil s'habitue, on devine la voiture
@@ -145,7 +145,7 @@ class ShotH(Base):
         s.net=None
         if A is None or A.max()<.02: return x
         A=np.clip(cv2.resize(A.astype(np.float32),(W,H),interpolation=cv2.INTER_CUBIC),0,1); L=s.st.site_flou(f).astype(np.float32); SW,SH=s.st.SW,s.st.SH; s.net=A*.92
-        e=float(ease((b-58.93)/.30))                       # le burger sort de l'écran : la mise au point passe sur lui, le site devient flou derrière
+        e=float(ease((b-52.93)/.30))                       # le burger sort de l'écran : la mise au point passe sur lui, le site devient flou derrière
         if e>0: h_=cv2.resize(L,(SW//8,SH//8),interpolation=cv2.INTER_AREA); h_=cv2.GaussianBlur(h_,(0,0),1+7*e); L=L*(1-e)+cv2.resize(h_,(SW,SH),interpolation=cv2.INTER_CUBIC)*e*(1-.45*e)
         def corners(b_): c_=Cam(choreo.at(s.C,b_),W,H); X,Y,D=c_.proj(fxH.quad(b_)); return np.stack([X,Y],1).astype(np.float32),D
         q0,D0=corners(b)
@@ -160,8 +160,8 @@ class ShotH(Base):
         return (x*(1-A[...,None])+acc/n*A[...,None]).astype(np.float32)
     def light(s,f,x,Z,cam,W,H,d):
         b=f/30/B
-        for t,k,q in ((52.0,.16,(1,.80,.50)),(54.0,.10,(1,.80,.50)),(59.0,.16,(1,.74,.36))): x=flash(x,k*np.exp(-(b-t)/.07),q) if b>=t else x
-        return flash(x,.20*ease((b-59.80)/.20)**2,(1,.62,.25))
+        for t,k,q in ((49.0,.16,(1,.80,.50)),(53.0,.16,(1,.74,.36))): x=flash(x,k*np.exp(-(b-t)/.07),q) if b>=t else x
+        return flash(x,.20*ease((b-53.80)/.20)**2,(1,.62,.25))
     def gr(s,f): return dict(ex=1.48,sat=1.12,net=getattr(s,'net',None))
     def post(s,f,y,W,H,cam):
         import scene_produits as SP

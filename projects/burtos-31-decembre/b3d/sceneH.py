@@ -1,4 +1,4 @@
-"""52-60 : le téléphone géant sort de la Loire ; une question ? -> notre nouveau site : on visite burtos.fr, puis le burger jaillit de l'écran"""
+"""49-54 : le téléphone géant sort de la Loire ; une question ? -> notre nouveau site : on visite burtos.fr, puis le burger jaillit de l'écran"""
 exec(open('/work/burtos/b3d/base.py').read())
 import fxH
 from fxH import SCW,SCH,BW,BH,BT_
@@ -8,7 +8,7 @@ flat('coque',(1,.52,.08),.20,1,False); flat('verre',(.006,.006,.008),.06,0,False
 TEL=bpy.data.collections.new('tel'); s.collection.children.link(TEL)
 def link(o): TEL.objects.link(o); return o
 # ---- écran (image par image, remplacé par la version nette au compositing)
-m,nt=newmat('led'); g=NT(nt); LIM=bpy.data.images.load(W+'/tmp/site/00890.png'); ti=g.n('ShaderNodeTexImage',image=LIM,extension='EXTEND',i={'Vector':g.n('ShaderNodeUVMap',uv_map='UVMap').outputs[0]}); g.out(g.n('ShaderNodeEmission',i={'Color':ti.outputs[0],'Strength':.95}).outputs[0]); a_=nt.nodes.new('ShaderNodeOutputAOV'); a_.aov_name='led'; a_.inputs[1].default_value=1.0; m.cycles.emission_sampling='NONE'
+m,nt=newmat('led'); g=NT(nt); LIM=bpy.data.images.load(W+'/tmp/site/00842.png'); ti=g.n('ShaderNodeTexImage',image=LIM,extension='EXTEND',i={'Vector':g.n('ShaderNodeUVMap',uv_map='UVMap').outputs[0]}); g.out(g.n('ShaderNodeEmission',i={'Color':ti.outputs[0],'Strength':.95}).outputs[0]); a_=nt.nodes.new('ShaderNodeOutputAOV'); a_.aov_name='led'; a_.inputs[1].default_value=1.0; m.cycles.emission_sampling='NONE'
 def rr(w_,h_,r,n=10):
     """rectangle arrondi (x,z), sens trigo"""
     P=[]
@@ -36,7 +36,7 @@ b_.add(R_[0],[tuple(range(n_))],'pilule'); b_.add(R_[3],[tuple(range(n_))[::-1]]
 lx,lz=PWD/2-.80,.05; rg=lambda r0,r1,y0:[(lx+r*math.cos(2*pi*i/40),y0,lz+.03+r*math.sin(2*pi*i/40)) for r in (r0,r1) for i in range(40)]
 b_.add(rg(.25,.35,-PD_/2-.03),[(i,40+i,40+(i+1)%40,(i+1)%40) for i in range(40)],'noirb'); c_,s_=math.cos(-pi/4),math.sin(-pi/4); b_.add([(lx+c_*a-s_*d,-PD_/2-.03,lz+.03+s_*a+c_*d) for a,d in ((.33,-.06),(.60,-.06),(.60,.06),(.33,.06))],[(0,1,2,3)],'noirb')
 o=link(b_.obj('barre')); o.parent=BA
-WORD='BURTOS.FR'; TW0,TPAS=54.25,.075; LT=[]; x=0         # l'adresse du site, tapée lettre par lettre
+WORD='BURTOS.FR'; TW0,TPAS=50.40,.055; LT=[]; x=0         # l'adresse du site, tapée lettre par lettre
 for ch in WORD: e=glyph(ch,1.0,.10,mat='t_noir',neon=0,bev=.02); e['x0']=x; LT.append(e); x+=e['w']+.085
 LW_=x-.085; LQ=min(.93,4.95/LW_)
 for e in LT: e.parent=BA; [link(q) for q in e.children]
@@ -48,17 +48,16 @@ for l_ in K: l_.light_linking.receiver_collection=TEL
 SHOW=fxH.show()
 for q_ in SHOW:                       # les étincelles proches se reflètent peu dans l'eau (sinon pavé blanc)
     if q_.kind=='o': q_.br=q_.br*.13
-def face(t_,g_,b,z,t0,y=121.2,out=None,retour=None):
-    if retour is not None and b>=retour: t0=retour; out=None
+def face(t_,g_,b,z,t0,y=121.2,out=None):
     k=spring((b-t0)*BT,2.4,8); a=math.radians(fxH.az(b)*.9); q=t_['q']; k2=1 if out is None else max(.001,1-ease((b-out)/.14)); key(t_,g_,(-t_['cx']*q*math.cos(a),y-t_['cx']*q*math.sin(a),z+.05*math.sin(b*2.4+z)),(pi/2+math.radians(3),0,a+math.radians(-60*(1-min(1,max(0,k))))),q*max(.001,k)*k2)
 def pose(b,g_):
-    p,r,k=fxH.phone(b); key(TP,g_,p,r,k); face(Q1,g_,b,13.75,52.5,out=53.86); face(N1,g_,b,15.35,54.0,out=54.90,retour=58.95); face(N2,g_,b,13.35,54.25,out=54.94,retour=59.02)
-    a=math.radians(fxH.az(b)*.75); d_,z_,q_=fxH.barre(b); k=spring((b-54.0)*BT,2.3,7.5); pu=1+.05*math.exp(-max(0,b-59.0)*7)*(b>=59); key(BA,g_,(d_*math.sin(a),122-d_*math.cos(a)-.2,z_+.05*math.sin(b*2.2)),(math.radians(-2),0,a),max(.001,k)*pu*q_)
+    p,r,k=fxH.phone(b); key(TP,g_,p,r,k); face(Q1,g_,b,13.75,49.30,out=50.34); face(N1,g_,b,15.35,52.50); face(N2,g_,b,13.35,52.72)
+    a=math.radians(fxH.az(b)*.75); d_,z_,q_=fxH.barre(b); k=spring((b-50.25)*BT,2.3,7.5); pu=1+.05*math.exp(-max(0,b-53.0)*7)*(b>=53); key(BA,g_,(d_*math.sin(a),122-d_*math.cos(a)-.2,z_+.05*math.sin(b*2.2)),(math.radians(-2),0,a),max(.001,k)*pu*q_)
     for i,e in enumerate(LT): t0=TW0+i*TPAS; kk=spring((b-t0)*BT,3.2,14); key(e,g_,(-PWD/2+.62+(e['x0']-e['cx']+e['w']/2)*LQ,-PD_/2-.06,-.335*LQ/.93),(pi/2,0,0),LQ*max(.001,kk))
 def after(b,f,t):
-    p_=f'{W}/tmp/site/{min(max(f,884),1026):05d}.png'
+    p_=f'{W}/tmp/site/{min(max(f,836),923):05d}.png'
     if LIM.filepath!=p_: LIM.filepath=p_; LIM.reload()
-    vis(Q1,52.5<b<54.0); vis(N1,54.0<b<55.04 or b>58.95); vis(N2,54.25<b<55.08 or b>59.02); vis(BA,b>54.0)
+    vis(Q1,49.30<b<50.48); vis(N1,b>52.50); vis(N2,b>52.72); vis(BA,b>50.25)
     for i,e in enumerate(LT): vis(e,b>TW0+i*TPAS)
     fireworks(SHOW,(),t,gain=.8)
 run(pose,after)

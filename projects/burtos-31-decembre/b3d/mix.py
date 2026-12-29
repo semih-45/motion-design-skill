@@ -101,11 +101,6 @@ def rswell(d,g=.4,f=2600):
 def buzz(d,g=.35):
     """néon qui grésille"""
     t=tt(d); x=np.sign(np.sin(2*np.pi*100*t))*.5+np.sign(np.sin(2*np.pi*200*t+.4))*.3+noise(d)*.25; return rev(fade(norm(bp(x,180,4200),g),.001,.004),IR_BIG,.25)
-def vroum(d,ralenti=26.,regime=98.,g=.9,monte=.16,tient=.42,chute=.75):
-    """coup d'accélérateur, « brrrr » : au ralenti on entend chaque explosion (les « r »), puis elles se serrent quand le régime monte"""
-    t=tt(d); u=t/d; r=np.clip(u/monte,0,1)**.8*(1-chute*np.clip((u-monte-tient)/(1-monte-tient),0,1)**.9); w=lp(noise(d),18); f=ralenti*(regime/ralenti)**r*(1+.05*w/np.abs(w).max()); ph=2*np.pi*np.cumsum(f)/SR
-    x=sum(np.sin(k*ph+k*k*.55)/k**.62 for k in range(1,30)); x=x/np.abs(x).max()*(1+.38*np.sin(ph/2)+.22*np.sin(ph/4+.6)); e=np.clip(np.cos(ph),0,1)**3
-    x=sat(x*1.5,2.4)+(bp(noise(d),420,3600)*.95+bp(noise(d),130,420)*.8)*e; x=hp(x,62)+bp(x,170,520)*.7+bp(x,900,2400)*.75; x=lp(x,5200)*(.55+.45*r)*np.clip(t/.012,0,1)*np.clip((d-t)/.09,0,1); y=st(norm(sat(x/np.abs(x).max(),1.7),g),.18*np.sin(2*np.pi*1.7*t)); return rev(y,IR_ROOM,.22)
 def birds(d,g=.12):
     """les oiseaux du matin"""
     N=n_(d); out=np.zeros((N,2)); o=.1
@@ -165,44 +160,36 @@ def sceneF(B):
     B.add(38,switch_on(.8),.8); B.add(38,impact(.9,120),.9,0,.35); B.add(38.02,engine(T(1.75),.42),.62,-.15); B.add(38.9,shutter(.6),.6); B.add(38.88,whoosh(.22,600,5000,.6,1),.75); B.add(39.0,engine(T(1.0),.36),.45,.2)
     B.add(39.35,riser(T(.6),400,9000),.55); B.add(39.45,rswell(T(.5),.40),1.); B.add(39.95,boom(2.0,.9),.85,0,.35); B.add(39.97,crackle(.9,260,.55),.6); B.add(39.98,whoosh(.36,3000,260,.8,-1),.85)
     B.add(40.44,whoosh(.36,3000,260,.7,1),.8); B.add(40.46,crackle(.5,230,.5),.45); B.add(40.5,impact(1.,92),1.1,-.2,.42); B.add(40.52,crackle(.6,220,.5),.45,-.2); B.add(41.0,impact(1.,104),1.05,.25,.40); B.add(41.02,crackle(.6,220,.5),.45,.25)
-    B.add(40.9,pop(392,.6),.7,-.1); B.add(41.4,pop(587.3,.6),.7,.1); B.add(41.25,honk(.5,415.),.42,-.3); B.add(41.5,impact(.55,150),.75,-.15,.2); B.add(41.62,honk(.5,466.),.38,.3); B.add(42.0,impact(.6,130),.7,.1)
-    # panne : tout s'éteint
-    B.add(42.02,switch_off(1.),.95); B.add(42.10,buzz(.034,.5),.7,-.3); B.add(42.26,buzz(.030,.42),.6,.35)
-    import led
-    for k,(mot,_,_,t0,_) in enumerate(led.PHRASE): p=(-.15,.12,-.10,0.)[k]; B.add(t0,buzz(.034,.5),.75,p); B.add(t0+.12,switch_on(.7),.85,p); B.add(t0+.12,impact((.62,.55,.68,.95)[k],(150,168,140,104)[k]),(.80,.70,.85,1.0)[k],p)      # chaque ligne s'allume comme un néon ; la dernière tombe plus lourd
-    B.off=2.                                               # tout ce qui suit la panne : deux temps plus tard
-    B.add(43.80,glitch(T(.30),.6),.7); B.add(44.10,impact(.8,200),.85,.15,.25); B.add(44.32,impact(.85,170),.9,.25,.25); B.add(44.40,whoosh(T(1.9),130,1100,.9,1),.80); B.add(44.45,wind(T(1.7),.38),.6)
-    for t0,g in ((46.0,1.),(46.12,.55),(46.5,.62),(47.0,1.),(47.25,.40),(47.5,.40),(47.75,.40)): B.add(t0,switch_on(.62),.80*g,.05)
-    B.add(46.55,engine(T(1.42),.8),1.15); B.add(45.6,riser(T(1.57),220,11000),.85); B.add(46.39,rswell(T(.78),.5),1.)      # démarreur puis montée en régime, seuls dans le silence
-    B.add(48,boom(3.0),1.05,0,.55); B.add(48,subdrop(1.3,.9),.8); B.add(48.0,impact(1.,96),.9); B.add(48.02,jet(T(2.1),.42),.50); B.add(48.05,crackle(2.2,260,.6),.50); B.add(48.05,spark(1.5,.32),.55)
-    B.add(48.0,vroum(T(.98),24.,96.),1.75,0,.30); B.add(49.0,vroum(T(.92),28.,112.,monte=.13,tient=.34),1.75,0,.30)          # « BRRRR » puis « BRRR »
-    B.add(48.5,impact(.85,160),.75,0,.20); B.add(48.52,crackle(.6,220,.5),.35); B.add(49.0,impact(.8,120),.85,0,.25); B.add(49.5,impact(.5,150),.55,0,.12)
-    B.off=0.; shells(B,'F',fxF.show(),38.05,48,.9)
+    B.add(40.9,pop(392,.6),.7,-.1); B.add(41.4,pop(587.3,.6),.7,.1); B.add(41.25,honk(.5,415.),.42,-.3); B.add(41.5,impact(.55,150),.75,-.15,.2); B.add(41.62,honk(.5,466.),.38,.3)
+    # panne, phrase du tableau, demi-tour, voiture sous sa bâche : aucun choc, aucun moteur ; la musique seule, un souffle quand la caméra se retourne, le crépitement des étincelles
+    B.add(45.34,whoosh(T(1.9),130,1100,.9,1),.62); B.add(45.42,wind(T(1.7),.38),.5); B.add(46.2,riser(T(1.62),220,9000),.60); B.add(47.2,rswell(T(.78),.40),.8)
+    B.add(48.02,jet(T(1.0),.30),.30); B.add(48.05,crackle(1.3,260,.5),.36); B.add(48.05,spark(1.2,.26),.42)
+    shells(B,'F',fxF.show(),38.05,48,.9)
 def sceneH(B):
     import fxH; from site_ import P
-    B.add(51.55,rswell(T(.45),.34),1.); B.add(51.93,splashbig(2.0,1.),1.15,0,.45); B.add(52.0,boom(1.8,.75),.65)
-    for k in range(3): B.add(52.02+k*.13,whoosh(.15,500+250*k,3600,.6,(-1)**k),.70*(1-.22*k))
-    B.add(52.45,splash(.8,900),.8); B.add(52.5,impact(.75,180),.85,0,.25); B.add(52.5,pop(392,.6),.7)
+    B.add(48.55,rswell(T(.45),.30),.8); B.add(48.93,splashbig(2.0,1.),1.1,0,.30); B.add(49.0,boom(1.8,.6),.35)
+    for k in range(3): B.add(49.02+k*.13,whoosh(.15,500+250*k,3600,.6,(-1)**k),.70*(1-.22*k))
+    B.add(49.38,splash(.8,900),.8); B.add(49.34,impact(.6,190),.5,0,.12); B.add(49.34,pop(392,.6),.7)
     for k,(b,quoi) in enumerate(P['carrousel']['actions']):          # les gestes : on fait tourner les burgers, puis on touche le burger
         if quoi=='suivant': B.add(b-.02,whoosh(.15,1400,6200,.5,-1 if k%2 else 1),.66); B.add(b+.02,tick(.5,2349.),.55)
-        else: B.add(b,pop(587.3,.6),.80); B.add(b,tick(.6,1864.7),.5); [B.add(b+.10+q*.075,pop(GM[q]/4,.34),.55,(-.35,.35)[q%2]) for q in range(5)]      # les cinq étiquettes de la composition
-    B.add(54.0,impact(.9,150),.95,0,.32); B.add(54.25,impact(.75,185),.8,0,.2)
-    for i in range(9): B.add(54.25+i*.075,tick(.62,(1864.7,2349.3)[i%2]),.62,-.3+.075*i)                                                         # B U R T O S . F R
-    B.add(54.94,ding(.5,1568.),.7,.3); B.add(54.84,whoosh(T(.55),260,3800,.8,1),.70)
-    for k,(b,_) in enumerate(P['defile']): sg=1 if k%2 else -1; B.add(b-.05,whoosh(.26,5600,420,.75,sg),.95); B.add(b,tick(.6,2349.3),.5); B.add(b+.26,impact(.62,(170,190,150)[k]),.70,.12*sg,.18); B.add(b+.26,pop((392,466.2,587.3)[k],.5),.60)      # un coup de pouce, le site file, puis s'arrête net
-    B.add(56.62,spark(.9,.20,12),.55)
-    B.add(58.62,rswell(T(.36),.30),1.); B.add(59.0,boom(1.9,.85),.8,0,.38); B.add(58.95,whoosh(.32,340,4600,.85,-1),.85); B.add(59.02,crackle(.9,240,.55),.6); B.add(59.05,spark(1.1,.28),.6); B.add(59.05,sizzle(T(.9),.26),1.); B.add(59.0,impact(.7,185),.6)
-    B.add(59.45,riser(T(.55),500,9000),.55); B.add(59.4,rswell(T(.6),.42),1.)
-    shells(B,'H',fxH.show(),52.05,60,.85)
+        else: B.add(b,pop(587.3,.6),.80); B.add(b,tick(.6,1864.7),.5); [B.add(b+.08+q*.060,pop(GM[q]/4,.34),.55,(-.35,.35)[q%2]) for q in range(5)]      # les cinq étiquettes de la composition
+    B.add(50.20,whoosh(T(.50),260,3800,.8,1),.66)
+    for i in range(9): B.add(50.40+i*.055,tick(.62,(1864.7,2349.3)[i%2]),.55,-.3+.075*i)                                                         # B U R T O S . F R
+    B.add(50.93,ding(.5,1568.),.7,.3)
+    for k,(b,_) in enumerate(P['defile']): sg=1 if k%2 else -1; B.add(b-.05,whoosh(.24,5600,420,.75,sg),.95); B.add(b,tick(.6,2349.3),.5); B.add(b+.24,pop((392,587.3)[k],.5),.70); B.add(b+.24,tick(.55,1864.7),.45)      # un coup de pouce, le site file, puis s'arrête net
+    B.add(51.40,spark(.9,.20,12),.5)
+    B.add(52.44,whoosh(.26,3800,420,.7,-1),.70); B.add(52.50,impact(.85,150),.75,0,.22); B.add(52.72,impact(.72,185),.65,0,.15)                    # NOTRE NOUVEAU / SITE WEB
+    B.add(52.62,rswell(T(.36),.30),1.); B.add(53.0,boom(1.9,.85),.7,0,.34); B.add(52.95,whoosh(.32,340,4600,.85,-1),.85); B.add(53.02,crackle(.9,240,.55),.6); B.add(53.05,spark(1.1,.28),.6); B.add(53.05,sizzle(T(.9),.26),1.)
+    B.add(53.45,riser(T(.55),500,9000),.55); B.add(53.4,rswell(T(.6),.42),1.)
+    shells(B,'H',fxH.show(),49.05,54,.85)
 def sceneI(B):
     import fxI
-    B.off=float(DECI)
     B.add(54.0,boom(2.0,.6),.55,0,.25); B.add(54.0,pad(T(6.0),[98.,146.83,196.,233.08,293.66,392.],.34,T(1.95),T(2.6)),.75); B.add(54.0,riser(T(1.95),170,6200),.42); B.add(54.1,birds(T(5.8),.16),.8)
     B.add(54.33,whoosh(.17,800,5000,.45,-1),.6); B.add(54.5,impact(.7,190),.8,0,.2); B.add(54.75,whoosh(.15,2600,500,.5,-1),.6); B.add(55.0,impact(.85,146),.9,-.35,.28); B.add(55.02,crackle(.45,210,.45),.4,-.35); B.add(55.25,pop(392,.55),.65)
     B.add(55.25,whoosh(.15,2600,500,.5,1),.6); B.add(55.5,impact(.85,152),.9,.35,.28); B.add(55.52,crackle(.45,210,.45),.4,.35); B.add(55.4,rswell(T(.6),.40),1.)
     B.add(56,boom(3.2),1.05,0,.45); B.add(56,subdrop(1.4,.9),.8); B.add(56,impact(1.,120),.8); B.add(56.05,crackle(2.4,250,.6),.6); B.add(56.02,spark(2.0,.36),.85); B.add(56.5,pop(587.3,.55),.6)
     for b,g in ((57,.55),(58,.42),(59,.30)): B.add(b,impact(.6,118),g); B.add(b+.01,spark(1.1,.24,12),g*.9)
-    shells(B,'I',fxI.show(),54.05,59,.75); B.off=0.
+    shells(B,'I',fxI.show(),54.05,59,.75)
 def stutter(m,b0,b1,div,g0=1.,g1=1.):
     """répète la même tranche de musique : roulement avant l'impact"""
     a,z,L=int(T(b0)*SR),int(T(b1)*SR),int(T(div)*SR); s=m[a:a+L].copy(); f=int(.003*SR); s[:f]*=np.linspace(0,1,f)[:,None]; s[-f:]*=np.linspace(1,0,f)[:,None]; O=list(range(a,z,L))
@@ -218,9 +205,9 @@ def master(y,tp=.80):
         u=np.abs(resample_poly(y,4,1,axis=0)).max(1); u=u[:4*len(y)].reshape(-1,4).max(1); w=int(.007*SR)|1; g=np.minimum(1,tp/np.maximum(mx(u,5),1e-6)); g=uf(-mx(-g,w),w); y=y*g[:,None]
     return y
 def glue(w,k=.85): return np.tanh(w*k)/k*.98                      # le bus des bruitages reste compact
-LOC=[(0,430),(1.95,520),(2.0,17000),(2.35,9000),(3.4,1100),(5.6,850),(6.0,1300),(7.5,3200),(9.4,14000),(9.8,18000),(10,20000),(42.45,20000),(42.5,360),(45.9,520),(46.0,900),(48.0,3600),(49.7,17000),(49.9,20000),(51.60,20000),(51.90,520),(52.02,520),(52.34,9000),(52.6,20000),(59.96,20000),(60.0,900),(61.2,3200),(61.9,15000),(62,20000),(66,20000)]
-HIC=[(0,20),(6.4,20),(8,110),(9.78,420),(9.99,420),(10,0),(23.0,0),(23.95,520),(24.0,0),(33.4,0),(33.97,600),(34,0),(46.0,30),(48,180),(49.8,900),(49.99,900),(50,0),(59.4,0),(59.97,420),(60,160),(61.5,140),(61.97,60),(62,0),(66,0)]
-GAC=[(0,.62),(1.9,.75),(2.0,1.12),(3.2,.95),(6,.95),(9.7,.92),(9.80,.90),(9.83,.0),(9.985,.0),(10,1.),(42.48,1.),(42.5,.0),(42.62,1.35),(45.95,1.35),(46.0,.92),(49.14,.98),(49.18,.0),(49.985,.0),(50,1.),(50.12,.84),(51.85,.84),(52.0,1.),(59.96,1.),(60.0,.95),(62,1.05),(66,1.05)]
+LOC=[(0,430),(1.95,520),(2.0,17000),(2.35,9000),(3.4,1100),(5.6,850),(6.0,1300),(7.5,3200),(9.4,14000),(9.8,18000),(10,20000),(42.45,20000),(42.5,360),(44.9,520),(45.0,900),(46.6,3600),(47.7,17000),(47.85,20000),(48.80,20000),(48.95,900),(49.02,900),(49.22,9000),(49.45,20000),(53.96,20000),(54.0,900),(55.2,3200),(55.9,15000),(56,20000),(60,20000)]
+HIC=[(0,20),(6.4,20),(8,110),(9.78,420),(9.99,420),(10,0),(23.0,0),(23.95,520),(24.0,0),(33.4,0),(33.97,600),(34,0),(42.45,0),(42.5,85),(45.0,85),(46.6,140),(47.8,420),(47.99,420),(48,0),(53.4,0),(53.97,420),(54,160),(55.5,140),(55.97,60),(56,0),(60,0)]
+GAC=[(0,.62),(1.9,.75),(2.0,1.12),(3.2,.95),(6,.95),(9.7,.92),(9.80,.90),(9.83,.0),(9.985,.0),(10,1.),(42.48,1.),(42.5,.0),(43.1,1.25),(44.95,1.25),(45.0,1.25),(46.4,1.35),(47.80,1.95),(47.84,.0),(47.985,.0),(48,1.12),(48.9,1.05),(49.3,1.),(53.96,1.),(54.0,.95),(56,1.05),(60,1.05)]
 def build(end,scenes,out,gm=1.0):
     m=music(end); N=len(m)
     if end>24: stutter(m,23.5,23.75,.125,.9,1.); stutter(m,23.75,24,.0625,.9,1.05)

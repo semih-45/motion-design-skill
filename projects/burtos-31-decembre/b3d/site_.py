@@ -4,14 +4,14 @@ import numpy as np,cv2,skia,os,sys,json
 W='/work/burtos/'; D=W+'site/film/'; B=.569925; P=json.load(open(W+'b3d/visite.json')); K=P['finesse']; SW=P['largeur']*K; ET=P['etat']*K; HV=P['hauteur']*K; SH=ET+HV; NAV=72*K
 TF=lambda n:skia.Typeface.MakeFromFile(W+'fonts/'+n)
 def ease(x): x=float(np.clip(x,0,1)); return x*x*(3-2*x)
-DUR=.46                                                  # durée d'un coup de pouce (en temps)
+DUR=.38                                                  # durée d'un coup de pouce (en temps)
 def scroll(b):
     """hauteur de page (points) : un coup de pouce par temps fort, puis une dérive lente pour que l'arrêt reste vivant"""
-    y=float(P['carrousel']['y']); t0=52.0
+    y=float(P['carrousel']['y']); t0=None
     for t,c in P['defile']:
         if b<t: break
         u=min(1.,(b-t)/DUR); e=1-(1-u)**3.6*(1+.0*u); e+=.004*np.sin(np.pi*min(1,max(0,(b-t-DUR*.55)/.5)))*(b-t>DUR*.55); y=y+(c-y)*e; t0=t
-    d=max(0.,b-t0-DUR*.8); return y+(9.*d if t0>52 else 0.)
+    return y if t0 is None else y+9.*max(0.,b-t0-DUR*.8)
 _=None
 def charge():
     global _
@@ -30,13 +30,14 @@ def lignes(y0,n,f):
     def colle(q,h0):
         a,z=max(y0,h0),min(y0+n,h0+len(q))
         if z>a: x[a-y0:z-y0]=q[a-h0:z-h0]
-    if b<55.8: colle(image('carrousel',f),P['carrousel']['y']*K)
-    if 55.95<b<58.3: colle(image('carte',f),int(round(S['j']['carte'][0]*K)))
-    if b>57.1: colle(image('commande',f)[NAV:],P['commande']['y']*K+NAV)
+    t1,t2=(t for t,_ in P['defile'])                       # les deux coups de pouce : burgers -> carte, carte -> commande
+    if b<t1+DUR+.05: colle(image('carrousel',f),P['carrousel']['y']*K)
+    if t1-.05<b<t2+DUR+.05: colle(image('carte',f),int(round(S['j']['carte'][0]*K)))
+    if b>t2-.05: colle(image('commande',f)[NAV:],P['commande']['y']*K+NAV)
     return x
 def doigt(x,f):
     """le toucher : un rond discret là où on appuie sur le burger"""
-    b=f/30/B; u=(b-53.68)/.42
+    b=f/30/B; u=(b-P['carrousel']['actions'][-1][0]+.07)/.42
     if not 0<u<1: return x
     cx,cy=SW/2,ET+(75+150)*K; r=(20+34*ease(u))*K; yy,xx=np.mgrid[int(cy-r-8):int(cy+r+8),int(cx-r-8):int(cx+r+8)]; d=np.hypot(xx-cx,yy-cy); a=np.clip(r-d,0,1)*.42*(1-u)+np.clip(1-np.abs(d-r)/(2.2*K),0,1)*.9*(1-u); q=x[yy.min():yy.max()+1,xx.min():xx.max()+1]; q[:]=q*(1-a[...,None])+255*a[...,None]; return x
 def ecran(x,sous):

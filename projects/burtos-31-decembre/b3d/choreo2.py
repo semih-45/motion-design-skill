@@ -49,10 +49,10 @@ def E():
     return shot('E',cam,tgt,{34:2.5,35:0,36:-1.2,38:1.5},{34:22,35:23,37.5:23.5,38.2:21},{34:.9,34.4:.12,34.5:.5,34.8:.1,35:.55,35.3:.1,35.5:.5,35.8:.1,36:.8,36.4:.1,37:.5,37.3:.08,38:.1})
 # ------------------------------------------------ F : écran géant, 2 véhicules, puis le 3e caché
 def F():
-    """trajectoire d'origine (horloge 38-50) ; la panne dure 34 images de plus : la dérive ralentit entre 42,6 et 46, puis tout reprend à l'identique, décalé"""
-    from fxF import DEC
-    SC['F']=(38,50); d=F0(); SC['F']=(38,52); b0,q=d['b'],np.arange(37.8,52.3,1/(HZ*BEAT)); L=3.4; p1=46-DEC; u=np.clip((q-42.6)/L,0,1); h=(2*u**3-3*u**2+1)*42.6+(u**3-2*u**2+u)*L+(3*u**2-2*u**3)*p1+(u**3-u**2)*L
-    w=np.where(q<=42.6,q,np.where(q>=46,q-DEC,h)); assert (np.diff(w)>0).all(); i=np.clip((w-b0[0])*BEAT*HZ,0,len(b0)-1.001); j=i.astype(int); f=i-j; o=dict(b=q)
+    """trajectoire d'origine (horloge 38-50) ; la dérive ralentit pendant la phrase (42,6 à 45), puis la caméra suit l'horloge de fxF.I : elle rattrape son temps dans le noir"""
+    from fxF import DEC,I
+    SC['F']=(38,50); d=F0(); SC['F']=(38,49); b0,q=d['b'],np.arange(37.8,49.3,1/(HZ*BEAT)); L=2.4; p1=45-DEC; u=np.clip((q-42.6)/L,0,1); h=(2*u**3-3*u**2+1)*42.6+(u**3-2*u**2+u)*L+(3*u**2-2*u**3)*p1+(u**3-u**2)*L
+    w=np.where(q<=42.6,q,np.where(q>=45,np.array([I(float(x)) for x in q]),h)); assert (np.diff(w)>0).all(); i=np.clip((w-b0[0])*BEAT*HZ,0,len(b0)-1.001); j=i.astype(int); f=i-j; o=dict(b=q)
     for k,v in d.items():
         if k!='b': g=f.reshape(-1,*[1]*(v.ndim-1)); o[k]=v[j]*(1-g)+v[j+1]*g
     np.savez('choreo_F.npz',**o); return o
@@ -64,7 +64,7 @@ def F0():
 def H():
     import fxH; P_=np.array([0,122.]); cam={}
     for t,a,r,z in fxH.CAM: cam[t]=(P_[0]+r*np.sin(np.radians(a)),P_[1]-r*np.cos(np.radians(a)),z)
-    return shot('H',cam,{52:(0,122,6.6),52.6:(0,122,7.7),54.85:(0,122,7.75),55.35:(0,122,7.12),58.75:(0,122,7.12),59.15:(0,122,7.7),60.3:(0,122,7.8)},{52:-5,52.5:1.4,54:0,55.3:-1.2,57:.4,58.7:1.2,59.2:-.6,60:-1.6},{52:21,52.5:22,60.3:23},{52:.7,52.35:.1,52.45:1.0,52.8:.1,53:.3,53.3:.07,54:.7,54.4:.07,55:.35,55.3:.05,56.25:.28,56.55:.04,57.5:.32,57.8:.04,59:.9,59.4:.1,60:.05})
+    return shot('H',cam,{49:(0,122,6.6),49.6:(0,122,7.7),50.18:(0,122,7.75),50.68:(0,122,7.12),52.42:(0,122,7.12),52.85:(0,122,7.7),54.3:(0,122,7.8)},{49:-5,49.5:1.4,50.15:0,50.68:-1.2,51.6:.4,52.4:1.2,52.9:-.6,54:-1.6},{49:21,49.5:22,54.3:23},{49:.7,49.3:.1,49.4:1.0,49.75:.1,50:.3,50.2:.07,50.5:.30,50.75:.05,51:.30,51.28:.05,52:.30,52.28:.05,52.5:.30,52.75:.07,53:.9,53.4:.1,54:.05})
 # ------------------------------------------------ I : lever du soleil-logo, sur la cale du début
 def I():
     cam={54:(10.95,-10.35,1.70),54.5:(11.0,-10.15,1.75),56:(11.1,-9.75,1.90),57:(11.15,-9.55,1.95),60:(11.25,-9.1,2.05),60.3:(11.25,-9.05,2.05)}; c=np.array([10.9,-10.4]); g=lambda a,z:(c[0]+100*np.sin(np.radians(a)),c[1]+100*np.cos(np.radians(a)),z)

@@ -1,10 +1,10 @@
 {
  "note": "visite du vrai site sur le téléphone (temps du film, en battements) ; les hauteurs sont en points de la page",
- "images": [884, 1027],
+ "images": [836, 924],
  "largeur": 402, "hauteur": 823, "etat": 48, "finesse": 4,
- "carrousel": {"y": 212, "images": [884, 948], "actions": [[52.75, "suivant"], [53.25, "suivant"], [53.75, "toucher"]], "vitesse": [[0, 1.5], [53.70, 2.3], [54.6, 1.0]]},
- "carte": {"y": 5722, "images": [960, 996], "depart": 1300, "vitesse": 2.6},
- "commande": {"y": 8350, "images": [986, 1027], "vitesse": 6},
+ "carrousel": {"y": 212, "images": [836, 882], "actions": [[49.42, "suivant"], [49.77, "suivant"], [50.12, "toucher"]], "vitesse": [[0, 2.4], [50.10, 2.6], [50.95, 1.0]]},
+ "carte": {"y": 5722, "images": [868, 898], "depart": 1000, "vitesse": 4},
+ "commande": {"y": 8350, "images": [886, 924], "vitesse": 6},
  "desserts": {"y": 4000},
- "defile": [[55.0, 4000], [56.25, 5722], [57.5, 8350]]
+ "defile": [[51.0, 5722], [52.0, 8350]]
 }

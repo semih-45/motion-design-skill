@@ -1,6 +1,6 @@
 # BUR-TOS — film du 31 décembre (3D)
 
-Sources du film publicitaire vertical (9:16, 30 i/s, 37,6 s) : ville au bord de la Loire en 3D (Blender / Cycles), étincelles et feux d'artifice calculés, titres 3D, montage calé sur la musique.
+Sources du film publicitaire vertical (9:16, 30 i/s, 34,2 s) : ville au bord de la Loire en 3D (Blender / Cycles), étincelles et feux d'artifice calculés, titres 3D, montage calé sur la musique.
 
 Ce dossier ne contient **que le code**. Il n'y a volontairement ni photos, ni vidéo des véhicules, ni musique, ni numéro de téléphone (remplacé par `00 00 00 00 00`).
 
@@ -14,9 +14,9 @@ La grille est en battements (1 battement = 0,569925 s), définie dans `b3d/timel
 | 16 – 24 | B · 2026 dessiné à l'étincelle → 2027 → « ouvert de 18h au lever du soleil » | `sceneB.py`, `fxB.py`, `digits.py` |
 | 24 – 34 | D · les 8 produits des affiches, un par temps : les étages des burgers sautent sur la grosse caisse, les tacos tombent sur leur plateau, second choc au demi-temps ; puis la rafale des 8 produits (32 – 34) | `sceneD.py` (décor), `scene_produits.py`, `produit.py`, `prod2.py`, `fxD.py` |
 | 34 – 38 | E · « Livraison dès 18h », les sacs s'empilent, « Précommandez » | `sceneE.py`, `fxE.py` |
-| 38 – 52 | F · écran géant avec la vraie vidéo, les 2 véhicules en sortent, panne, « En cas de besoin, il couvre nos arrières », puis la voiture sous sa bâche démarre : « BRRRR BRRR » | `sceneF.py`, `fxF.py`, `led.py` |
-| 52 – 60 | H · le téléphone géant et une vraie visite du site : burgers et leur composition, tiramisus, carte de livraison, commande ; puis un burger en jaillit | `sceneH.py`, `fxH.py`, `site_.py`, `visite.json`, `site/`, `scene_produits.py` |
-| 60 – 66 | I · le logo se lève comme le soleil, infos finales, 3 burgers | `sceneI.py`, `fxI.py`, `scene_produits.py` |
+| 38 – 49 | F · écran géant avec la vraie vidéo, les 2 véhicules en sortent, panne, « En cas de besoin, il couvre nos arrières », demi-tour, puis la lumière revient sur la voiture cachée sous sa bâche. Pendant toute la panne : aucun choc ni bruit de moteur, la musique seule | `sceneF.py`, `fxF.py`, `led.py` |
+| 49 – 54 | H · le téléphone géant et une vraie visite du site : burgers et leur composition, carte de livraison, commande ; puis un burger en jaillit | `sceneH.py`, `fxH.py`, `site_.py`, `visite.json`, `site/`, `scene_produits.py` |
+| 54 – 60 | I · le logo se lève comme le soleil, infos finales, 3 burgers | `sceneI.py`, `fxI.py`, `scene_produits.py` |
 
 ## Les produits : les images des affiches, sans retouche
 

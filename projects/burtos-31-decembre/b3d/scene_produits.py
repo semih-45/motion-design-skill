@@ -108,8 +108,8 @@ class Libre:
     def draw(s,c,cam,x,y,z,w,kz=1.,rot=0.):
         d=math.hypot(cam.c[0]-x,cam.c[1]-y); s.p.draw(c,s.p.geo(cam,dict(x=x,y=y,z=z,w=w,yaw=math.atan2(cam.c[0]-x,-(cam.c[1]-y))+rot,dref=d,zref=s.r*w/2,kz=kz,rel=1.),None))
 class SceneH:
-    """59 : un burger officiel jaillit du téléphone"""
-    T0=58.95
+    """53 : un burger officiel jaillit du téléphone"""
+    T0=52.95
     def __init__(s): s.L=Libre('spicy')
     def pl(s,b):
         import fxH; u=(b-s.T0)/.42; e=lis(u); k=ressort((b-s.T0)*BEAT,1.9,6.5); a=math.radians(float(fxH.az(b))); d=.2+4.1*e; return 0+d*math.sin(a),122-d*math.cos(a),7.4-2.35*e+1.1*math.sin(min(1,max(0,u))*math.pi)+.06*math.sin(b*3),3.15*max(.001,k)

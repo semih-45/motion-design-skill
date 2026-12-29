@@ -4,10 +4,10 @@ W='/work/burtos/'; B=.569925; LW,LH=1080,1920
 TF=lambda n:skia.Typeface.MakeFromFile(W+'fonts/'+n); LG='LuckiestGuy-Regular.ttf'
 def ease(x): x=float(np.clip(x,0,1)); return x*x*(3-2*x)
 def spring(x,f=2.2,d=7.): return 0. if x<=0 else 1-np.exp(-d*x)*np.cos(2*np.pi*f*x)
-DEC=34/30/B                                              # la panne dure 34 images de plus : la suite est décalée d'un bloc
+DEC=17/30/B                                              # la panne dure 17 images de plus : la suite est décalée d'un bloc
 # la phrase de la panne, ligne par ligne : (texte, taille, hauteur, arrivée, couleur)
 CREME,ROUGE=(255,240,215),(255,46,24)
-PHRASE=(('EN CAS',258,330,42.50,CREME),('DE BESOIN,',178,540,42.75,CREME),('IL COUVRE',192,772,43.50,CREME),('NOS ARRIÈRES',145,962,44.00,CREME)); FIN=43.88+DEC
+PHRASE=(('EN CAS',258,330,42.42,CREME),('DE BESOIN,',178,540,42.66,CREME),('IL COUVRE',192,772,43.00,CREME),('NOS ARRIÈRES',145,962,43.30,CREME)); FIN=43.88+DEC
 def neon(b,t0):
     """une ligne s'allume comme un néon : deux ratés très courts puis pleine puissance"""
     u=(b-t0)*B; return 0. if u<0 else .55 if u<.034 else .12 if u<.068 else 1.
@@ -73,6 +73,6 @@ def leds(x):
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor as PE
     def one(f): x=led(f); cv2.imwrite(f'{W}car/led/{f:05d}.png',cv2.resize(x,(270,480),interpolation=cv2.INTER_AREA)[...,::-1]); return cv2.resize(x,(216,384),interpolation=cv2.INTER_AREA)[...,::-1] if f in S else None
-    os.makedirs(W+'car/led',exist_ok=True); S=(716,728,732,745,755,780,787,792,800)
+    os.makedirs(W+'car/led',exist_ok=True); S=(716,727,731,737,742,760,770,775,790)
     with PE(2) as ex: r=[x for x in ex.map(one,[f for f in range(int(sys.argv[1]) if len(sys.argv)>1 else 649,819)]) if x is not None]
     import json; json.dump({str(f):[float(v) for v in ((cv2.imread(f'{W}car/led/{f:05d}.png')[...,::-1]/255.)**2.2).mean((0,1))] for f in range(649,819)},open(W+'car/led/lum.json','w')); cv2.imwrite(W+'tmp/led.png',np.hstack(r))
