@@ -111,7 +111,7 @@ class ShotF(Base):
     def mid(s,f,x,Z,cam,W,H,d):
         """remplace l'écran basse définition par la vidéo nette (projection exacte + trame LED + flou de mouvement)"""
         b=f/30/B
-        if b>=45.76: return x
+        if fxF.I(b)>=45.76: return x
         A=next((v if v.ndim==2 else v[...,0] for q,v in d.items() if '.led' in q),None)
         if A is None or A.max()<.02: return x
         A=np.clip(cv2.resize(A.astype(np.float32),(W,H),interpolation=cv2.INTER_CUBIC),0,1); I=s.led.led(f).astype(np.float32)/255; LW,LH=s.led.LW,s.led.LH
@@ -124,16 +124,16 @@ class ShotF(Base):
         for i in range(n): b_=b+(((i+.5)/n-.5)*.5/30/B if n>1 else 0); acc=acc+cv2.warpPerspective(L,cv2.getPerspectiveTransform(r,corners(b_)),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
         return (x*(1-A[...,None])+acc/n*A[...,None]).astype(np.float32)
     def extra(s,f,t,b,c,cam,Z,GL,e,k,txt):
-        if 45.9<b:                                            # halo des phares sous la bâche
+        if 45.9<fxF.I(b):                                     # halo des phares sous la bâche
             h=fxF.heads(b); a=np.radians(78); fw_=np.array([np.sin(a),-np.cos(a),0]); r_=np.array([np.cos(a),np.sin(a),0])
             for sx in (-1,1):
                 p=np.array([*fxF.CAR,5.0])+(fw_*2.15+r_*sx*.56)*1.18+np.array([0,0,.66*1.18]); s.glow(GL,cam,p,.028,(1,.62,.25),1.5*h,e); s.glow(GL,cam,p,.12,(1,.55,.20),.22*h,e)
     def light(s,f,x,Z,cam,W,H,d):
         b=f/30/B
-        for t,k,q in ((38.0,.16,(1,.85,.6)),(39.95,.22,(1,.72,.35)),(41.0,.10,(1,.72,.35)),(48.0,.15,(1,.78,.46))): x=flash(x,k*np.exp(-(b-t)/.08),q) if b>=t else x
+        for t,k,q in ((38.0,.16,(1,.85,.6)),(39.95,.22,(1,.72,.35)),(41.0,.10,(1,.72,.35)),(48.0+fxF.DEC,.15,(1,.78,.46))): x=flash(x,k*np.exp(-(b-t)/.08),q) if b>=t else x
         return x
     def gr(s,f):
-        b=f/30/B; k=float(ease((b-45.6)/.7)) if b<48 else 0.; return dict(ex=1.5*(1+1.75*k),sat=1.10)      # dans le noir : l'œil s'habitue, on devine la voiture
+        b=fxF.I(f/30/B); k=float(ease((b-45.6)/.7)) if b<48 else 0.; return dict(ex=1.5*(1+1.75*k),sat=1.10)      # dans le noir : l'œil s'habitue, on devine la voiture
 SHOTS['F']=ShotF
 # ================================================================ H
 import fxH
@@ -142,26 +142,27 @@ class ShotH(Base):
     def setup(s): s.show=fxH.show(); import site_ as st; s.st=st
     def mid(s,f,x,Z,cam,W,H,d):
         b=f/30/B; A=next((v if v.ndim==2 else v[...,0] for q,v in d.items() if '.led' in q),None)
+        s.net=None
         if A is None or A.max()<.02: return x
-        A=np.clip(cv2.resize(A.astype(np.float32),(W,H),interpolation=cv2.INTER_CUBIC),0,1); I=s.st.site(b).astype(np.float32)/255; SW,SH=s.st.SW,s.st.SH
-        e=float(ease((b-52.93)/.26))                       # l'écran s'éteint derrière le burger qui en sort (le numéro reste allumé)
-        if e>0: I=I*(1-.86*e*(1-np.clip((np.arange(I.shape[0])-958)/40.,0,1))[:,None,None]).astype(np.float32)
+        A=np.clip(cv2.resize(A.astype(np.float32),(W,H),interpolation=cv2.INTER_CUBIC),0,1); L=s.st.site_flou(f).astype(np.float32); SW,SH=s.st.SW,s.st.SH; s.net=A*.92
+        e=float(ease((b-58.93)/.30))                       # le burger sort de l'écran : la mise au point passe sur lui, le site devient flou derrière
+        if e>0: h_=cv2.resize(L,(SW//8,SH//8),interpolation=cv2.INTER_AREA); h_=cv2.GaussianBlur(h_,(0,0),1+7*e); L=L*(1-e)+cv2.resize(h_,(SW,SH),interpolation=cv2.INTER_CUBIC)*e*(1-.45*e)
         def corners(b_): c_=Cam(choreo.at(s.C,b_),W,H); X,Y,D=c_.proj(fxH.quad(b_)); return np.stack([X,Y],1).astype(np.float32),D
         q0,D0=corners(b)
         if D0.min()<.3: return x
-        mag=np.linalg.norm(q0[3]-q0[0])/SH; k=1
-        if mag<.62: k=.5; I=cv2.resize(I,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA)
-        L=I**2.2*s.G; mv=np.abs(corners(b+.5/30/B/2)[0]-corners(b-.5/30/B/2)[0]).max(); sy=abs(s.st.scroll(b+.25/30/B)-s.st.scroll(b-.25/30/B))*mag; n=1 if max(mv,sy)<1.2 else int(min(28,2+max(mv,sy)/1.3)); acc=0; r=np.float32([(0,0),(SW*k,0),(SW*k,SH*k),(0,SH*k)])
+        mag=np.linalg.norm(q0[3]-q0[0])/SH; k=1.                   # l'image du site est ramenée à la taille vue à l'écran (pas de crénelage)
+        while mag/k<.62 and k>.1: k/=2
+        if k<1: L=cv2.resize(L,(int(SW*k),int(SH*k)),interpolation=cv2.INTER_AREA)
+        L=s.st.lumiere(L); mv=np.abs(corners(b+.5/30/B/2)[0]-corners(b-.5/30/B/2)[0]).max(); n=1 if mv<1.2 else int(min(28,2+mv/1.3)); acc=0; r=np.float32([(0,0),(int(SW*k),0),(int(SW*k),int(SH*k)),(0,int(SH*k))])
         for i in range(n):
             b_=b+(((i+.5)/n-.5)*.5/30/B if n>1 else 0)
-            if sy>1.2: L=s.st.site(b_).astype(np.float32)/255; L=(cv2.resize(L,None,fx=k,fy=k,interpolation=cv2.INTER_AREA) if k!=1 else L)**2.2*s.G
             acc=acc+cv2.warpPerspective(L,cv2.getPerspectiveTransform(r,corners(b_)[0]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
         return (x*(1-A[...,None])+acc/n*A[...,None]).astype(np.float32)
     def light(s,f,x,Z,cam,W,H,d):
         b=f/30/B
-        for t,k,q in ((50.0,.16,(1,.80,.50)),(52.0,.10,(1,.80,.50)),(53.0,.16,(1,.74,.36))): x=flash(x,k*np.exp(-(b-t)/.07),q) if b>=t else x
-        return flash(x,.20*ease((b-53.80)/.20)**2,(1,.62,.25))
-    def gr(s,f): return dict(ex=1.48,sat=1.12)
+        for t,k,q in ((52.0,.16,(1,.80,.50)),(54.0,.10,(1,.80,.50)),(59.0,.16,(1,.74,.36))): x=flash(x,k*np.exp(-(b-t)/.07),q) if b>=t else x
+        return flash(x,.20*ease((b-59.80)/.20)**2,(1,.62,.25))
+    def gr(s,f): return dict(ex=1.48,sat=1.12,net=getattr(s,'net',None))
     def post(s,f,y,W,H,cam):
         import scene_produits as SP
         if not hasattr(s,'SP'): s.SP=SP.SceneH()

@@ -63,10 +63,10 @@ for o in append(W+'/ph/mod/covered_car/covered_car.blend'):
         nt.links.new(g.m('MULTIPLY',gs,hv.outputs[0]),P_.inputs['Emission Strength']); P_.inputs['Emission Color'].default_value=(1,.62,.22,1); mt.cycles.emission_sampling='NONE'; HL=hv
 A3=math.radians(78); O1,O2=ombre(low(V1),'o1'),ombre(low(V2),'o2'); xx,yy=np.meshgrid(np.linspace(-.86,.86,12),np.linspace(-2.1,2.05,24)); O3=ombre(np.stack([xx.ravel(),yy.ravel()],1),'o3')
 # ---- titres
-CH=[glyph('CHUT',1,.34,neon=.016)]+[glyph('.',1,.17,neon=.014) for _ in range(3)]; az3=math.radians(25)      # un seul mot, puis ses trois points
-for j,e in enumerate(CH): e['q']=1.2 if j else 1.
-x_=-(sum(e['w']*e['q'] for e in CH)+3*fxF.CGAP)/2
-for e in CH: e['dx']=x_+e['w']*e['q']/2; x_+=e['w']*e['q']+fxF.CGAP
+CH=[]; az3=math.radians(25)                              # « BRRRR » puis « BRRR » : une lettre après l'autre
+for r_,(mot,t0,sz,z0,dx) in enumerate(fxF.BRR):
+    E=[glyph(q,1,.34,neon=.016) for q in mot]; x_=-(sum(e['w'] for e in E)+(len(E)-1)*fxF.BGAP)/2
+    for j,e in enumerate(E): e['dx']=x_+e['w']/2; x_+=e['w']+fxF.BGAP; e['t0']=t0+j*fxF.BPAS; e['sz']=sz; e['z0']=z0; e['ox']=dx; e['n']=r_*10+j; CH.append(e)
 # ---- lumières
 def rig(L,col):
     for l_ in L: l_.light_linking.receiver_collection=col
@@ -93,29 +93,32 @@ def pose(b,g_):
     p,r,k=jump(b,39.94,40.5,(-.3,199.3,13.0),(*VAN,ZS),3.4,-78,-6,1); key(V1,g_,p,r,tuple(V1['w']*q for q in k))
     p,r,k=jump(b,40.44,41.0,(.9,199.3,12.4),(*P207,ZS),3.4,-70,-14,1); key(V2,g_,p,r,tuple(V2['w']*q for q in k))
     for v_,o_ in ((V1,O1),(V2,O2)): key(o_,g_,(v_.location.x,v_.location.y,ZS+.014),(0,0,v_.rotation_euler.z),v_['w']); h_=max(0,v_.location.z-ZS); o_['h']=h_
-    for o,t0,(x,y) in zip(RG,(40.5,41.0,48.0),(VAN,P207,CAR)): u=max(0,b-t0); key(o,g_,(x,y,ZS+.05),(0,0,0),(1.2+7.5*(1-math.exp(-u*2.6)),)*2+(1,))
+    i=fxF.I(b)                                           # horloge d'origine pour tout ce qui suit la panne
+    for o,t0,(x,y) in zip(RG,(40.5,41.0,48.0+fxF.DEC),(VAN,P207,CAR)): u=max(0,b-t0); key(o,g_,(x,y,ZS+.05),(0,0,0),(1.2+7.5*(1-math.exp(-u*2.6)),)*2+(1,))
     # la 3e : tremble puis bondit sur le drop
     z=0;ry=0
     for t0,h_,d_ in ((48.0,.62,.46),(48.5,.34,.40),(49.0,.42,.42),(49.5,.26,.38)):
-        q=(b-t0)/d_
+        q=(i-t0)/d_
         if 0<q<1: z+=h_*4*q*(1-q); ry+=2.2*math.sin(q*pi)*(1 if t0 in(48.0,49.0) else -1)
-    if 47.0<b<48: ry+=.9*math.sin(b*62)*(b-47); z+=.02*abs(math.sin(b*48))*(b-47)
+    if 47.0<i<48: ry+=.9*math.sin(i*62)*(i-47); z+=.02*abs(math.sin(i*48))*(i-47)
+    ga=fxF.gaz(i); ry+=.55*ga*math.sin(b*88)              # le moteur fait vibrer la carrosserie
     key(O3,g_,(*CAR,ZS+.014),(0,0,A3),K3); O3['h']=z
     key(E3,g_,(*CAR,ZS+z),(math.radians(ry*.5),math.radians(ry),A3),K3)
-    for j,(e,t0) in enumerate(zip(CH,fxF.CHUT)):
-        k=spring((b-t0)*BT,2.3,7.5); o_=fxF.CX+fxF.CQ*(e['dx']-e['cx']*e['q']*k); key(e,g_,(CAR[0]+o_*math.cos(az3),CAR[1]-.25+o_*math.sin(az3),fxF.CZ+.05*math.sin(b*2.2)),(pi/2+math.radians(3),0,az3+(math.radians(-55*(1-min(1,max(0,k)))) if j==0 else 0)),fxF.CQ*e['q']*max(.001,k))
+    for e in CH:                                         # chaque lettre claque puis tremble avec le régime du moteur
+        k=spring((i-e['t0'])*BT,2.6,9.); n_=e['n']; tr=ga*.055; jx,jz,jr=tr*math.sin(b*97+n_*2.1),tr*math.sin(b*83+n_*3.7),ga*3.2*math.sin(b*91+n_*1.3); o_=e['ox']+e['sz']*(e['dx']-e['cx']*k)+jx
+        key(e,g_,(CAR[0]+o_*math.cos(az3),CAR[1]-.25+o_*math.sin(az3),e['z0']+jz),(pi/2+math.radians(3),math.radians(jr),az3),e['sz']*max(.001,k))
 def after(b,f,t):
-    city(fxF.dim(b),0); p_=f'{W}/car/led/{min(max(f,649),784):05d}.png'
+    city(fxF.dim(b),0); i=fxF.I(b); p_=f'{W}/car/led/{min(max(f,649),818):05d}.png'
     if LIM.filepath!=p_: LIM.filepath=p_; LIM.reload()
-    vis(V1,b>39.95); vis(V2,b>40.45); vis(RG[0],40.5<b<41.6); vis(RG[1],41.0<b<42.1); vis(RG[2],48.0<b<49.3); vis(E3,b>43.9); vis(O1,b>40.1); vis(O2,b>40.6); vis(O3,b>43.9)
+    vis(V1,b>39.95); vis(V2,b>40.45); vis(RG[0],40.5<b<41.6); vis(RG[1],41.0<b<42.1); vis(RG[2],48.0<i<49.3); vis(E3,b>43.9); vis(O1,b>40.1); vis(O2,b>40.6); vis(O3,b>43.9)
     for o_ in (O1,O2,O3): k_=math.exp(-o_['h']/.9); o_.color=(k_,k_,k_,1)
-    for e,t0 in zip(CH,fxF.CHUT): vis(e,b>t0)
-    k=1 if b<42 else 0; c_=LUM.get(str(min(max(f,649),784)),[0,0,0]); l_=max(c_)+1e-6; SCR.data.color=tuple(max(.02,q/l_) for q in c_); SCR.data.energy=5200*l_; SCR.hide_render=bool(b>46 or l_<.004)
+    for e in CH: vis(e,i>e['t0'])
+    k=1 if b<42 else 0; c_=LUM.get(str(min(max(f,649),818)),[0,0,0]); l_=max(c_)+1e-6; SCR.data.color=tuple(max(.02,q/l_) for q in c_); SCR.data.energy=5200*l_; SCR.hide_render=bool(i>46 or l_<.004)
     for l_ in (KEY,K2,RIM): l_.hide_render=not(39.9<b<42)
-    N1.hide_render=N2.hide_render=not(43.9<b<48)
-    for l_ in (D1,D2,D3): l_.hide_render=b<48
-    h=float(fxF.heads(b)) if b>45.9 else 0.; HL.outputs[0].default_value=2.4*h
+    N1.hide_render=N2.hide_render=not(43.9<i<48)
+    for l_ in (D1,D2,D3): l_.hide_render=i<48
+    h=float(fxF.heads(b)) if i>45.9 else 0.; HL.outputs[0].default_value=2.4*h
     for l_ in SP: l_.data.energy=520*h; l_.hide_render=bool(h<.01)
-    for l_ in GL: l_.data.energy=230*min(1,max(0,(b-48)/.1))*(.85+.3*random.random()); l_.hide_render=b<48
+    for l_ in GL: l_.data.energy=230*min(1,max(0,(i-48)/.1))*(.85+.3*random.random()); l_.hide_render=i<48
     fireworks(SHOW,TR,t,gain=.7)
 run(pose,after)

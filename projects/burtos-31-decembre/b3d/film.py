@@ -1,7 +1,7 @@
 """assemble le film : film.py seg LARGEUR [scènes] -> un segment quasi sans perte par scène ; film.py mux LARGEUR sortie.mp4 audio.wav crf preset [LARGEUR_SORTIE]"""
 import sys,subprocess,os,time; from concurrent.futures import ProcessPoolExecutor as PE
 sys.path.insert(0,'/work/burtos/b3d'); W0='/work/burtos/b3d/'; SD='seg%s'+os.environ.get('SEGSUF','')
-SEG=[('A','P1',0,274),('B','PB',274,410),('D','PD3',410,581),('E','PE',581,650),('F','PF2',650,855),('H','PH2',855,923),('I','PI2',923,1026)]
+SEG=[('A','P1',0,274),('B','PB',274,410),('D','PD3',410,581),('E','PE',581,650),('F','PF3',650,889),('H','PH3',889,1025),('I','PI2',923,1026)]    # la scène I garde sa numérotation d'origine (montée 102 images plus tard)
 def one(a):
     import comp,comp2,cv2; global S; sh,d,f,W,H=a
     if 'S' not in globals():

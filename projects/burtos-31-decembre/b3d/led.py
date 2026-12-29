@@ -4,11 +4,13 @@ W='/work/burtos/'; B=.569925; LW,LH=1080,1920
 TF=lambda n:skia.Typeface.MakeFromFile(W+'fonts/'+n); LG='LuckiestGuy-Regular.ttf'
 def ease(x): x=float(np.clip(x,0,1)); return x*x*(3-2*x)
 def spring(x,f=2.2,d=7.): return 0. if x<=0 else 1-np.exp(-d*x)*np.cos(2*np.pi*f*x)
-POINTS=(42.75,43.0,43.25)                                # arrivée des trois points
-def rond(x,cx,cy,r,col):
-    """disque net posé sur l'image"""
-    if r<=.5: return x
-    yy,xx=np.ogrid[:LH,:LW]; m=np.clip(r-np.hypot(xx-cx,yy-cy)+.5,0,1).astype(np.float32)[...,None]; return x*(1-m)+np.array(col,np.float32)*m
+DEC=34/30/B                                              # la panne dure 34 images de plus : la suite est décalée d'un bloc
+# la phrase de la panne, ligne par ligne : (texte, taille, hauteur, arrivée, couleur)
+CREME,ROUGE=(255,240,215),(255,46,24)
+PHRASE=(('EN CAS',258,330,42.50,CREME),('DE BESOIN,',178,540,42.75,CREME),('IL COUVRE',192,772,43.50,CREME),('NOS ARRIÈRES',145,962,44.00,CREME)); FIN=43.88+DEC
+def neon(b,t0):
+    """une ligne s'allume comme un néon : deux ratés très courts puis pleine puissance"""
+    u=(b-t0)*B; return 0. if u<0 else .55 if u<.034 else .12 if u<.068 else 1.
 def rays(t,c0,c1,cx=540,cy=900,n=16,sp=.35):
     yy,xx=np.mgrid[:LH//2,:LW//2].astype(np.float32)*2; a=np.arctan2(yy-cy,xx-cx)+t*sp; r=np.hypot(xx-cx,yy-cy)/1100; m=np.clip(np.sin(a*n)*7,-1,1)*.5+.5; g=np.clip(1.15-r*.85,.12,1.2)[...,None]; x=(np.array(c0)*(1-m[...,None])+np.array(c1)*m[...,None])*g; return cv2.resize(x.astype(np.float32),(LW,LH),interpolation=cv2.INTER_LINEAR)
 def text(img,L):
@@ -49,16 +51,14 @@ def led(f):
     elif b<42.0:
         o=footage(min(b,39.62)); p=ease((b-39.6)/.35); g=rays(b*1.3,(255,150,6),(255,196,30)) ; x=o*(1-p)+g*p*.86
         u=b-40.98; k1=spring((b-40.9)*B); k2=spring((b-41.4)*B); L=[('2',840,540,500,k1,-5*(1-min(1,k1)),(16,10,12),(255,255,255),40,1),('VOITURES',188,540,985,k1,0,(16,10,12),None,0,1),('EN LIVRAISON',128,540,1175,k2,0,(16,10,12),None,0,1)]; x=text(x,L)
-    elif b<44.12:
-        r=np.random.default_rng(f); fl=1.0 if b>42.75 else float(r.random()<.35+.5*(b-42)); x=np.zeros((LH,LW,3),np.float32)+np.array([6,3,9]); 
-        L=[('TU CROIS',214,540,560,1,0,(255,240,215),None,0,fl*(b>42.10)),("QU'ON EN A",178,540,800,1,0,(255,240,215),None,0,fl*(b>42.35))]; r.random()
-        x=text(x,L)
-        for i,t0 in enumerate(POINTS): x=rond(x,540+(i-1)*180,1070,52*spring((b-t0)*B,2.6,10),(255,46,24))      # points de suspension, un par un
-        gl=cv2.GaussianBlur(cv2.resize(x,(270,480),interpolation=cv2.INTER_AREA),(0,0),9); x=x+cv2.resize(gl,(LW,LH))*.75; x=x*(1-ease((b-43.88)/.22))
-        if b<42.35 or 43.80<b<44.12:                              # parasites
+    elif b<44.12+DEC:
+        r=np.random.default_rng(f); x=np.zeros((LH,LW,3),np.float32)+np.array([6,3,9])
+        x=text(x,[(t_,sz,540,y,1+.16*np.exp(-max(0,b-t0)*B/.045),0,col,None,0,neon(b,t0)) for t_,sz,y,t0,col in PHRASE])
+        gl=cv2.GaussianBlur(cv2.resize(x,(270,480),interpolation=cv2.INTER_AREA),(0,0),9); x=x+cv2.resize(gl,(LW,LH))*.75; x=x*(1-ease((b-FIN)/.22))
+        if b<42.35 or b>43.80+DEC:                              # parasites
             for i in range(7): y=r.integers(0,LH-90); h=r.integers(12,90); x[y:y+h]=np.roll(x[y:y+h],int(r.integers(-160,160)),1)+np.array(r.uniform(0,60,3))*(r.random()<.4)
-    elif b<45.75:                                            # la flèche qui emmène la caméra derrière l'écran
-        x=np.zeros((LH,LW,3),np.float32)+np.array([5,3,8]); k1=spring((b-44.10)*B,2.6,9); k2=spring((b-44.32)*B,2.6,9); a=1-ease((b-45.55)/.18); a_=np.zeros((LH,LW,4),np.uint8); a_[...,3]=255; sf=skia.Surface(a_,colorType=skia.kRGBA_8888_ColorType); c=sf.getCanvas()
+    elif b<45.75+DEC:                                        # la flèche qui emmène la caméra derrière l'écran
+        b=b-DEC; x=np.zeros((LH,LW,3),np.float32)+np.array([5,3,8]); k1=spring((b-44.10)*B,2.6,9); k2=spring((b-44.32)*B,2.6,9); a=1-ease((b-45.55)/.18); a_=np.zeros((LH,LW,4),np.uint8); a_[...,3]=255; sf=skia.Surface(a_,colorType=skia.kRGBA_8888_ColorType); c=sf.getCanvas()
         for i in range(5):                                   # chevrons qui défilent vers la droite
             u=((b-44.4)*1.9+i/5)%1; X=-160+u*1400; al=min(1,u*6)*min(1,(1-u)*6)*a*(b>44.2); p=skia.Path(); p.moveTo(X,1560); p.lineTo(X+150,1690); p.lineTo(X,1820); c.drawPath(p,skia.Paint(AntiAlias=True,Color=skia.Color(255,176,14,int(255*al)),Style=skia.Paint.kStroke_Style,StrokeWidth=64,StrokeCap=skia.Paint.kRound_Cap,StrokeJoin=skia.Paint.kRound_Join))
         x=x+a_[...,:3].astype(np.float32); x=text(x,[('REGARDE',174,604,1150,k1,0,(255,240,215),None,0,a),('DERRIÈRE',174,604,1350,k2,0,(255,46,24),None,0,a)]); gl=cv2.GaussianBlur(cv2.resize(x,(270,480),interpolation=cv2.INTER_AREA),(0,0),9); x=x+cv2.resize(gl,(LW,LH))*.7
@@ -73,6 +73,6 @@ def leds(x):
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor as PE
     def one(f): x=led(f); cv2.imwrite(f'{W}car/led/{f:05d}.png',cv2.resize(x,(270,480),interpolation=cv2.INTER_AREA)[...,::-1]); return cv2.resize(x,(216,384),interpolation=cv2.INTER_AREA)[...,::-1] if f in S else None
-    os.makedirs(W+'car/led',exist_ok=True); S=(713,740,757,760,763,766,770,776)
-    with PE(2) as ex: r=[x for x in ex.map(one,[f for f in range(int(sys.argv[1]) if len(sys.argv)>1 else 649,785)]) if x is not None]
-    import json; json.dump({str(f):[float(v) for v in ((cv2.imread(f'{W}car/led/{f:05d}.png')[...,::-1]/255.)**2.2).mean((0,1))] for f in range(649,785)},open(W+'car/led/lum.json','w')); cv2.imwrite(W+'tmp/led.png',np.hstack(r))
+    os.makedirs(W+'car/led',exist_ok=True); S=(716,728,732,745,755,780,787,792,800)
+    with PE(2) as ex: r=[x for x in ex.map(one,[f for f in range(int(sys.argv[1]) if len(sys.argv)>1 else 649,819)]) if x is not None]
+    import json; json.dump({str(f):[float(v) for v in ((cv2.imread(f'{W}car/led/{f:05d}.png')[...,::-1]/255.)**2.2).mean((0,1))] for f in range(649,819)},open(W+'car/led/lum.json','w')); cv2.imwrite(W+'tmp/led.png',np.hstack(r))

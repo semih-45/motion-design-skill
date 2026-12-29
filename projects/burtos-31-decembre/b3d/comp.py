@@ -130,8 +130,9 @@ def bloom(x,H):
     for k,g in ((.0022,.42),(.007,.27),(.02,.18),(.055,.13)):
         d=max(1,int(h*k/2.2)); z=cv2.resize(y,(y.shape[1]//d,y.shape[0]//d),interpolation=cv2.INTER_AREA) if d>1 else y; z=cv2.GaussianBlur(z,(0,0),h*k/d); acc=acc+g*cv2.resize(z,(y.shape[1],y.shape[0]),interpolation=cv2.INTER_LINEAR)
     return cv2.resize(acc,(x.shape[1],x.shape[0]),interpolation=cv2.INTER_LINEAR)
-def grade(x,f,ex=1.55,sat=1.10,vig=.30,grain=.006,bl=.17,up=1.0):
-    H,W=x.shape[:2]; x=x*ex; x=x*(1-bl)+bloom(x,H)*bl*1.7; yy,xx=np.mgrid[:H,:W].astype(np.float32); r=((xx/W-.5)**2*1.1+(yy/H-.5)**2*1.0)/.5; x=x*(1-vig*np.clip(r,0,1)**1.3)[...,None]
+def grade(x,f,ex=1.55,sat=1.10,vig=.30,grain=.006,bl=.17,up=1.0,net=None):
+    """net : masque d'un écran filmé, où le halo ne doit pas voiler les textes (même exposition, sans le voile)"""
+    H,W=x.shape[:2]; x=x*ex; h_=bloom(x,H); h_=h_ if net is None else h_+(x-h_)*net[...,None]; x=x*(1-bl)+h_*bl*1.7; yy,xx=np.mgrid[:H,:W].astype(np.float32); r=((xx/W-.5)**2*1.1+(yy/H-.5)**2*1.0)/.5; x=x*(1-vig*np.clip(r,0,1)**1.3)[...,None]
     y=aces(x*.92); l=y@np.array([.2126,.7152,.0722],np.float32); y=l[...,None]+(y-l[...,None])*sat; y=np.clip(y,0,1)**(1/2.2); y=y*(1+.05*(y-.5)*2*(1-np.abs(2*y-1)))+np.array([.004,.004,.010])*(1-y)
     if up>1.05:                                      # netteté : compense l'agrandissement du rendu 3D
         y=y.astype(np.float32); q=y@np.array([.3,.59,.11],np.float32); dl=q-cv2.GaussianBlur(q,(0,0),.62*up); y=np.clip(y+np.clip(dl*min(.95,.30+.22*up),-.09,.09)[...,None],0,1)

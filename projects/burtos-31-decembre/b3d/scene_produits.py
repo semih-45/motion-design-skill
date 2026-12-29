@@ -108,15 +108,16 @@ class Libre:
     def draw(s,c,cam,x,y,z,w,kz=1.,rot=0.):
         d=math.hypot(cam.c[0]-x,cam.c[1]-y); s.p.draw(c,s.p.geo(cam,dict(x=x,y=y,z=z,w=w,yaw=math.atan2(cam.c[0]-x,-(cam.c[1]-y))+rot,dref=d,zref=s.r*w/2,kz=kz,rel=1.),None))
 class SceneH:
-    """53 : un burger officiel jaillit du téléphone"""
+    """59 : un burger officiel jaillit du téléphone"""
+    T0=58.95
     def __init__(s): s.L=Libre('spicy')
     def pl(s,b):
-        import fxH; u=(b-52.95)/.42; e=lis(u); k=ressort((b-52.95)*BEAT,1.9,6.5); a=math.radians(float(fxH.az(b))); d=.2+4.1*e; return 0+d*math.sin(a),122-d*math.cos(a),7.4-2.35*e+1.1*math.sin(min(1,max(0,u))*math.pi)+.06*math.sin(b*3),3.15*max(.001,k)
+        import fxH; u=(b-s.T0)/.42; e=lis(u); k=ressort((b-s.T0)*BEAT,1.9,6.5); a=math.radians(float(fxH.az(b))); d=.2+4.1*e; return 0+d*math.sin(a),122-d*math.cos(a),7.4-2.35*e+1.1*math.sin(min(1,max(0,u))*math.pi)+.06*math.sin(b*3),3.15*max(.001,k)
     def scene(s,c,cam,b,ech):
-        if b>52.96: s.L.draw(c,cam,*s.pl(b),rot=math.radians(26*(1-lis((b-52.95)/.42))+4*math.sin((b-53)*2.2)))
+        if b>s.T0+.01: s.L.draw(c,cam,*s.pl(b),rot=math.radians(26*(1-lis((b-s.T0)/.42))+4*math.sin((b-s.T0-.05)*2.2)))
     def sur(s,y,f,W,H,C,choreo,Cam):
-        if f/30/BEAT<52.95: return y
-        g=lambda b:[rep(*(q:=s.pl(max(b,52.97)))[:3],s.L.r*q[3])]; return sur(y,f,W,H,C,choreo,Cam,s.scene,g)
+        if f/30/BEAT<s.T0: return y
+        g=lambda b:[rep(*(q:=s.pl(max(b,s.T0+.02)))[:3],s.L.r*q[3])]; return sur(y,f,W,H,C,choreo,Cam,s.scene,g)
 class SceneI:
     """image finale : trois burgers officiels sur la cale"""
     def __init__(s): import fxI; s.fx=fxI; s.L=[Libre(n) for n in fxI.TRIO]
