@@ -1,4 +1,4 @@
-"""34-38 : la cale, les sacs s'empilent en rythme ; livraison dès 18h, précommande"""
+"""34-38 : la cale, les sacs s'empilent en rythme ; livraison dès 19h, précommande"""
 exec(open('/work/burtos/b3d/base.py').read())
 import fxE; TX=W+'/b3d/tx/'
 flat('kraft',(.52,.34,.17),.75,0,False)
@@ -19,7 +19,7 @@ for q in src: q.location=(0,-500,-50)
 from fxE import BAGS
 for i,(x,row,t0,rz) in enumerate(BAGS): q=src[i%3].copy(); s.collection.objects.link(q); col.objects.link(q); q.scale=(S0,)*3; BG_.append((q,CX+x*WB*1.03,CY+.10*((i*7)%3-1),ZJ+row*HB*1.0,t0,rz))
 def txt(t,width,mx,x,y,z,**k): e=glyph(t,1,**k); q=min(mx,width/e['w']); e['q']=q; e['p']=(x-e['cx']*q,y,z); return e
-L1=txt('LIVRAISON',6.7,2.5,CX,-4.6,8.25,neon=.016); L2=txt('DÈS 18H',6.6,3.7,CX,-4.6,6.10,mat='t_noir',neon=.014)
+L1=txt('LIVRAISON',6.7,2.5,CX,-4.6,8.25,neon=.016); L2=txt('DÈS 19H',6.6,3.7,CX,-4.6,6.10,mat='t_noir',neon=.014)
 FY=-9.0; K1=txt('VOUS ÊTES NOMBREUX ?',3.6,1.3,14.75,FY,.55,mat='t_blanc',neon=0); K2=txt('PRÉCOMMANDEZ !',3.6,1.6,14.0,FY,.62,mat='t_jaune',neon=0); K3=txt('00 00 00 00 00',3.2,1.2,13.95,FY,.02,mat='t_blanc',neon=0)
 # lumières : dorée devant, froide derrière, lanternes
 l1=light('AREA',(9.2,-12.5,6.0),540,(1,.84,.62),name='key',size=3.,target=(CX,CY,2.8)); l2=light('AREA',(20.5,.5,7.0),1500,(.42,.52,1),name='rim',size=3.,target=(CX,CY,3.0)); l3=light('AREA',(8.5,.0,5.0),900,(1,.42,.10),name='rim2',size=2.,target=(CX,CY,3.0))

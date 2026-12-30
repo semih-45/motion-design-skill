@@ -7,7 +7,7 @@ def shot(name,cam,tgt,roll,lens,amp,smc=.07,smt=.07,sma=.05,extra=None):
     yaw+=a*.42*shake(b,11); pit+=a*.42*shake(b,12); r+=a*.30*shake(b,13); L=track(lens,b,.05); d=dict(b=b,cam=c,R=look(yaw,pit,r),lens=L); d.update(extra(b) if extra else {}); np.savez(f'choreo_{name}.npz',**d); return d
 az=lambda c,a,D,z:(c[0]+D*np.sin(np.radians(a)),c[1]+D*np.cos(np.radians(a)),z)
 AZS=32.                                              # azimut du lever de soleil
-# ------------------------------------------------ B : 2026 -> 2027 -> ouvert de 18h au lever du soleil
+# ------------------------------------------------ B : 2026 -> 2027 -> ouvert de 19h au lever du soleil
 def B():
     cam={15.8:(0,44.608,32.451),16.0:(0,44.166,32.268),16.15:(0,43.95,32.15),16.4:(-1,52,27.6),16.75:(-5,75,18.0),17.05:(-9.5,87,8.5),17.4:(-11.6,91.5,4),17.8:(-11.2,93,2.9),18.5:(-8.5,94,2.7),19.1:(-4.5,95.5,4.0),19.45:(.5,103,12),19.75:(5.5,118,26.5),19.95:(7.6,131,33.6),20.08:(7.7,140,34.4),20.25:(7.9,150,35.2),20.6:(8.6,158,37.5),21.5:(9.4,163,40),23.0:(10,167,42),24:(10.3,168.5,43),24.4:(10.3,168.7,43)}
     c=lambda t:np.array(cam[t],float)
@@ -42,7 +42,7 @@ def D():
     roll[31.98]=5.; roll[32.4]=-2.5; roll[33.2]=3.; roll[34.2]=-5.; amp[34.2]=.8; lens[34.2]=26.
     b0,b1=SC['D']; b=np.arange(b0-.2,b1+.3,1/(HZ*BEAT)); c=track(cam,b,.020); T=track(tgt,b,.020); v=T-c; yaw=np.degrees(np.unwrap(np.arctan2(v[:,0],v[:,1]))); pit=np.degrees(np.arctan2(v[:,2],np.hypot(v[:,0],v[:,1]))); yaw,pit=(gf(x,.014*HZ,mode='nearest') for x in (yaw,pit))
     a=track(dict(sorted(amp.items())),b,.007); r=track(dict(sorted(roll.items())),b,.035)+a*.34*shake(b,13,12.); yaw+=a*.42*shake(b,11,12.); pit+=a*.50*shake(b,12,12.); L=track(dict(sorted(lens.items())),b,.014); d=dict(b=b,cam=c,R=look(yaw,pit,r),lens=L); np.savez('choreo_D.npz',**d); return d
-# ------------------------------------------------ E : livraison dès 18h, précommande (la cale)
+# ------------------------------------------------ E : livraison dès 19h, précommande (la cale)
 def E():
     cam={34:(16.6,-15.6,2.0),34.4:(16.2,-14.9,2.1),35.9:(14.9,-14.3,2.5),36.15:(14.5,-14.3,2.55),37.6:(13.2,-14.2,2.9),38:(12.4,-12.6,3.6),38.3:(11.5,-9,4.6)}
     tgt={34:(14.2,-4.0,3.5),36:(14.1,-4.0,3.35),38.3:(14.0,-4.0,3.6)}

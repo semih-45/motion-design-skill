@@ -19,8 +19,8 @@ def charge():
         n=cv2.imread(D+'nav.png',-1).astype(np.float32); a=n[...,3:]/255; _=dict(bande=np.load(D+'bande.npy',mmap_mode='r'),nav=(n[:NAV,:,2::-1]*a[:NAV],a[:NAV]),etat=etat(),j=json.load(open(D+'bande.json')))
     return _
 def etat():
-    """barre d'état du téléphone : 18:00, l'heure d'ouverture du 31"""
-    s=skia.Surface(SW,ET); c=s.getCanvas(); c.clear(skia.Color(4,4,4)); w=skia.Paint(AntiAlias=True,Color=skia.Color(255,255,255)); f=skia.Font(TF('BarlowCondensed-Bold.ttf'),23*K); f.setEmbolden(False); c.drawString('18:00',52*K,33*K,f,w); c.drawRoundRect(skia.Rect(SW/2-54*K,9*K,SW/2+54*K,39*K),15*K,15*K,skia.Paint(AntiAlias=True,Color=skia.Color(0,0,0)))
+    """barre d'état du téléphone : 19:00, l'heure d'ouverture du 31"""
+    s=skia.Surface(SW,ET); c=s.getCanvas(); c.clear(skia.Color(4,4,4)); w=skia.Paint(AntiAlias=True,Color=skia.Color(255,255,255)); f=skia.Font(TF('BarlowCondensed-Bold.ttf'),23*K); f.setEmbolden(False); c.drawString('19:00',52*K,33*K,f,w); c.drawRoundRect(skia.Rect(SW/2-54*K,9*K,SW/2+54*K,39*K),15*K,15*K,skia.Paint(AntiAlias=True,Color=skia.Color(0,0,0)))
     x0=SW-82*K; [c.drawRoundRect(skia.Rect(x0+i*6*K,(30-4-3*i)*K,x0+(i*6+4)*K,30*K),K,K,w) for i in range(4)]; q=skia.Paint(AntiAlias=True,Color=skia.Color(255,255,255,150),Style=skia.Paint.kStroke_Style,StrokeWidth=1.2*K); c.drawRoundRect(skia.Rect(SW-52*K,18*K,SW-28*K,30*K),3.5*K,3.5*K,q); c.drawRoundRect(skia.Rect(SW-50*K,20*K,SW-32*K,28*K),2*K,2*K,w); return s.toarray(colorType=skia.kRGBA_8888_ColorType)[...,:3].astype(np.float32)
 def image(nom,f):
     a,b=P[nom]['images']; p=f"{D}{dict(carrousel='car',carte='carte',commande='com')[nom]}_{min(max(f,a),b-1)}.png"; return cv2.imread(p)[...,::-1]

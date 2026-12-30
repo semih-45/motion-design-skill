@@ -1,4 +1,4 @@
-"""16-24 : 31 -> 2026 (light painting) -> 2027 -> on traverse le 0 -> ouvert de 18h au lever du soleil"""
+"""16-24 : 31 -> 2026 (light painting) -> 2027 -> on traverse le 0 -> ouvert de 19h au lever du soleil"""
 exec(open('/work/burtos/b3d/base.py').read())
 import digits as DG, fxB
 # ---- fin de la scène A : 31, LE, DÉCEMBRE
@@ -20,7 +20,7 @@ W1=glyph('ON TERMINE',7.2,.30,mat='t_blanc',neon=0); W2=glyph('ON CROQUE',8.2,.3
 CC=np.array([9.4,163.,40.]); az_=math.radians(32); PX=CC[0]+62*math.sin(az_); PY=CC[1]+62*math.cos(az_); ROT=-az_
 def line(txt,width,mx,z,**k):
     e=glyph(txt,1,**k); q=min(mx,width/e['w']); e.scale=(q,)*3; e['q']=q; e['z']=z; e['ox']=-e['cx']*q; return e
-STK=[line('EXCEPTIONNELLEMENT',46,7,91.4,mat='t_blanc',neon=0,depth=.3),line('OUVERT',45,17.2,79.4,neon=.013),line('DE 18H',45,18.0,67.4,neon=.013),line('AU LEVER',42,14.0,58.2,neon=.013),line('DU SOLEIL',41,13.6,49.4,neon=.013)]
+STK=[line('EXCEPTIONNELLEMENT',46,7,91.4,mat='t_blanc',neon=0,depth=.3),line('OUVERT',45,17.2,79.4,neon=.013),line('DE 19H',45,18.0,67.4,neon=.013),line('AU LEVER',42,14.0,58.2,neon=.013),line('DU SOLEIL',41,13.6,49.4,neon=.013)]
 ST0=[20.30,21.0,21.5,22.0,22.5]
 print('pile',[(round(e['q'],1),round(e['w']*e['q'],1)) for e in STK])
 # ---- le soleil est un pain burger

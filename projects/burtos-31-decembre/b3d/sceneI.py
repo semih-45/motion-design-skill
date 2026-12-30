@@ -19,7 +19,7 @@ for q in MATS['t_noir'].node_tree.nodes:                 # à l'aube, la face no
     if q.type=='BSDF_PRINCIPLED' and max(q.inputs['Base Color'].default_value[:3])<.05: q.inputs['Coat Weight'].default_value=.06; q.inputs['Specular IOR Level'].default_value=.10; q.inputs['Roughness'].default_value=.5
 TA=-fxI.AZL; TC=CE+DIR*15.6
 def ln(t,w_,mx,z,t0,**k): e=glyph(t,1,**k); e['q']=min(mx,w_/e['w']); e['z']=z; e['t0']=t0; return e
-TX=[ln('31 DÉCEMBRE',11.0,2.4,4.20,54.5,neon=.016),ln('DE 18H AU LEVER DU SOLEIL',11.2,1.6,3.02,55.25,mat='t_jaune',neon=0,bev=.03),ln('00 00 00 00 00',10.2,2.2,1.55,56.0,mat='t_blanc',neon=0,bev=.03),ln('LIVRAISON · ORLÉANS ET ALENTOURS',10.4,1.0,.74,56.5,mat='t_jaune',neon=0,bev=.03)]
+TX=[ln('31 DÉCEMBRE',11.0,2.4,4.20,54.5,neon=.016),ln('DE 19H AU LEVER DU SOLEIL',11.2,1.6,3.02,55.25,mat='t_jaune',neon=0,bev=.03),ln('00 00 00 00 00',10.2,2.2,1.55,56.0,mat='t_blanc',neon=0,bev=.03),ln('LIVRAISON · ORLÉANS ET ALENTOURS',10.4,1.0,.74,56.5,mat='t_jaune',neon=0,bev=.03)]
 SHOW=fxI.show()
 for q_ in SHOW:                       # reflet discret des étincelles sur les pavés mouillés
     if q_.kind=='o': q_.br=q_.br*.30
